@@ -512,7 +512,7 @@
   (function permSentence() {
     const P = D.permutation, kk = Math.round(P.p * (P.n_draws + 1)) - 1;
     const el = document.getElementById('perm-sentence');
-    el.textContent = `${fmt.int(kk)} of the ${fmt.int(P.n_draws)} shuffles (${fmt.pct0(P.p)}) gave an effect at least as strong as the real one. With ${P.pairs} pairs, we cannot tell it apart from chance.`;
+    el.textContent = `${fmt.int(kk)} of the ${fmt.int(P.n_draws)} shuffles (${fmt.pct0(P.p)}) gave an effect at least as strong as the real one. This means that with only ${P.pairs} pairs we cannot tell the effect apart from chance.`;
   })();
   mount('perm', (el, W) => {
     const H = 240, l = 16, r = 16, t = 56, b = 40;
@@ -631,7 +631,7 @@
   });
 
   mount('net-examples', (el, W) => {
-    const title = document.createElement('p'); title.className = 'fig-title'; title.textContent = 'A pair in conflict that is alone, and a typical triangle. Arrows go from the community in conflict to its target. Both are real.';
+    const title = document.createElement('p'); title.className = 'fig-title'; title.textContent = 'A pair in conflict that is alone, and a typical triangle. Arrows go from the community in conflict to its target. Both examples are real.';
     el.appendChild(title);
     const H = 370;
     const svg = svgIn(el, W, H);
@@ -837,7 +837,7 @@
       const parts = [`With ${n} link${n > 1 ? 's' : ''} from A to B,`];
       if (lastN >= 0) parts.push(lastN === 0 ? 'the pair is calm only if none of them is negative,' : `the pair is calm with at most ${lastN} negative,`);
       if (firstC >= 0) parts.push(`${lastN >= 0 ? 'and ' : ''}a conflict with at least ${firstC} negative (${pct(firstC / n)} of the links).`);
-      else parts.push(`${lastN >= 0 ? 'but ' : ''}it can never be a conflict: there is not enough evidence.`);
+      else parts.push(`${lastN >= 0 ? 'but ' : ''}it can never be a conflict, because there is not enough evidence.`);
       if (lastN < 0 && firstC < 0) parts.splice(1, 2, 'we cannot say anything yet: every pair is undetermined.');
       out.textContent = parts.join(' ');
     }
