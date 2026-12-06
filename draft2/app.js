@@ -27,7 +27,7 @@
     pmm_ratio: D.balance.nulls.shuffle.mean[1] / D.balance.observed[1],
     pmm_z_strict: (D.balance.observed[1] - D.balance.nulls.C10.mean[1]) / D.balance.nulls.C10.sd[1],
     mmm_ratio: D.balance.observed[3] / D.balance.nulls.shuffle.mean[3],
-    attack_conf: D.words.labels_conflict.attack, attack_calm: D.words.labels_calm.attack,
+    hostile_conf: D.words.labels_conflict.hostile, hostile_calm: D.words.labels_calm.hostile,
     auc_all: D.forecast.rows.find((r) => r.name === 'Everything').auc,
     auc_node: D.forecast.rows.find((r) => r.name === 'Sender and target').auc,
     auc_tri: D.forecast.rows.find((r) => r.name === 'Triads').auc,

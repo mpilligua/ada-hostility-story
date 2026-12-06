@@ -83,7 +83,7 @@
     <figcaption>Words that are most typical of negative posts in conflicts (left) and of negative posts between calm pairs (right). Bar length is the z-score of the log-odds ratio.</figcaption>
   </figure>
   <div class="prose">
-    <p class="reveal callout-line">Calm pairs mostly complain about games and sport, while conflicts are about who people are, with words like women, men, white, black, racist and government. Moreover, <b data-k="derived.attack_conf" data-f="pct0">–</b> of the negative links in conflicts are attacks on the other community, compared to <b data-k="derived.attack_calm" data-f="pct0">–</b> between calm pairs.</p>
+    <p class="reveal callout-line">Calm pairs mostly complain about games and sport, while conflicts are about who people are, with words like women, men, white, black, racist and government. Moreover, <b data-k="derived.hostile_conf" data-f="pct0">–</b> of the negative links in conflicts are hostile to the other community, compared to <b data-k="derived.hostile_calm" data-f="pct0">–</b> between calm pairs.</p>
   </div>
 </section>
 
@@ -289,7 +289,7 @@
         <dt>Triangles</dt><dd>Configuration model keeping each community's number of conflicts, 500 draws.</dd>
         <dt>Forecast</dt><dd>Features from links before 2016, labels from the conflict rule on 2016&ndash;2017 links. Logistic regression (standardised features), 5-fold cross-validation grouped by sender, 500 bootstrap samples for the AUC interval. Gradient boosting gives the same results.</dd>
         <dt>Time</dt><dd>Escalation: Wilcoxon signed-rank test, p = <span data-k="escalation.p" data-f="d2">–</span>. Persistence: the conflict rule applied separately before and after 2016.</dd>
-        <dt>Link types</dt><dd>Labels (attack, criticism, referral, other) made automatically with a language model; not checked by people yet.</dd>
+        <dt>Labels</dt><dd>Communities (meta or bot, or not) and negative links (hostile or neutral) labelled with Claude Haiku using our own rules. We checked them on a random sample of 120 links and 100 communities labelled by hand by four of us. Haiku agrees with us on 94% of the communities and 77% of the links, which is more than we agree with each other (90% and 67%).</dd>
       </dl>
       <p>Limits. The SNAP label describes the tone of a post, and it does not tell us the intention behind it. Since all our analyses are observational, the forecast shows that conflicts are predictable, but it does not show what causes them. The configuration model does not keep the direction of conflicts, and large targets make triangles easier to form. Finally, the closeness results depend on how the embeddings are prepared, so we only report them as hints.</p>
     </details>
