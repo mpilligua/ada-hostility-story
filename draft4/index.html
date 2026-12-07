@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bad Blood</title>
+<meta name="description" content="Conflicts between Reddit communities: what counts as a conflict, what conflicts are about, whether rivals are alike, whether targets fight back and how conflicts shape the network.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+<div class="progress" aria-hidden="true"><div id="progress"></div></div>
+<div class="scrolly">
+  <div class="stage" id="stage">
+    <canvas id="map" aria-label="Map of the most active Reddit communities with the conflicts and calm pairs between them"></canvas>
+    <div class="tip" id="tip" hidden></div>
+    <aside class="inspector" id="inspector" hidden></aside>
+    <p class="loading" id="loading">Loading the network…</p>
+  </div>
+  <div class="steps" id="steps"></div>
+</div>
+
+<section class="methods" id="methods">
+  <h2>Methods and limits</h2>
+  <dl>
+    <dt>Data</dt>
+    <dd>SNAP Reddit Hyperlink Network (Kumar et al., 2018), <span data-s="links" data-f="int"></span> links from January 2014 to April 2017. Our analysis set has the <span data-s="analysis_set" data-f="int"></span> communities that sent at least 50 links, write in English, have an embedding and are not meta or bot communities.</dd>
+    <dt>Conflict</dt>
+    <dd>Beta-binomial model with a prior centred on the usual share of negative links (<span data-s="reference" data-f="pct1"></span>) and a weight of <span data-s="prior_weight" data-f="dec1"></span> links estimated by maximum likelihood. A pair is a conflict if its 90% interval is above 1.75 times the usual share, and calm if it is below.</dd>
+    <dt>Labels</dt>
+    <dd>Communities (meta or bot, or not) and negative links (hostile or neutral) labelled with Claude Haiku using our own rules. We checked them on a random sample of 120 links and 100 communities, each labelled by hand by two of the five of us.</dd>
+    <dt>Topics and words</dt>
+    <dd>TF-IDF on post titles with one document per conflict, and NMF with eight topics. Log-odds ratio with an informative Dirichlet prior (Monroe, Colaresi and Quinn, 2008). The same classification from the links uses Louvain on the matrix of links, with each group given the topic of most of its conflicts and 1,000 shuffles of the topics as the chance level, NMF on the same matrix for the shares, and t-SNE of the links for the second map.</dd>
+    <dt>RQ1</dt>
+    <dd>Social similarity from the user embeddings and style similarity from writing features. OLS with errors clustered by sender and fixed effects. For the aggressive communities, permutation tests against random groups matched on activity. PageRank on the directed network of links and betweenness on the undirected one (500 sources).</dd>
+    <dt>RQ2</dt>
+    <dd>Expected negative answers from the usual share of each target. Binomial GLM with errors clustered by target. Wilcoxon signed-rank test for escalation, and the conflict rule applied separately before and after 2016 for persistence.</dd>
+    <dt>RQ3</dt>
+    <dd>Undirected signed network of the decided pairs, compared with shuffled labels and with random networks drawn from a logistic regression with one effect per sender and per target (1,000 draws). Configuration model for the triangles of conflicts (500 draws), and degree-preserving swaps that only move conflicts between linked pairs (200 draws). Forecast with a logistic regression and 5-fold cross-validation grouped by sender.</dd>
+    <dt>Multiple testing</dt>
+    <dd>We corrected the p-values of our 15 main tests with Bonferroni and Holm. 9 of them survive Holm, including all the main results of RQ1, RQ2 and RQ3. The lack of escalation and the small increase of links from A's friends do not survive, so we only read them as hints.</dd>
+    <dt>Other analyses</dt>
+    <dd>Propensity-score matching with difference-in-differences for the friends, and an event study with five matched control communities.</dd>
+  </dl>
+  <p>The SNAP label describes the tone of a post, and it does not tell us the intention behind it. Our analyses are observational, so the forecast shows that conflicts are predictable but not what causes them. The language model labels are only used to describe the data and to check the conflict rule. Finally, the results about closeness depend on how the embeddings are prepared, so we only report them as hints.</p>
+</section>
+
+<footer class="footer">
+  <span>CS-401 Applied Data Analysis, EPFL, 2026. Group 21. Data: Stanford SNAP Reddit Hyperlink Network (2014–2017).</span>
+</footer>
+<script src="app.js?v=5"></script>
+</body>
+</html>
