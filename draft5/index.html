@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bad Blood — Conflicts Between Reddit Communities</title>
+<meta name="description" content="Conflicts between Reddit communities: what counts as a conflict, what conflicts are about, whether rivals are alike, whether targets fight back and how conflicts shape the network.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Libre+Franklin:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css?v=12">
+</head>
+<body>
+
+<!-- Classic Reddit Sky Header + Flush Chapter Tabs -->
+<header class="r-header" id="top-header">
+  <div class="r-header-inner">
+    <a class="r-brand" href="#top">
+      <span class="r-snoo-dot" aria-hidden="true">r/</span>
+      <span class="r-title"><span>r/</span>BadBlood</span>
+    </a>
+    <nav class="r-nav-wrap" aria-label="Story chapters">
+      <ul class="r-tabs" id="nav-tabs">
+        <li><a href="#conflict" data-sec="conflict" class="active">conflict</a></li>
+        <li><a href="#topics" data-sec="topics">topics</a></li>
+        <li><a href="#rq1" data-sec="rq1">rq1</a></li>
+        <li><a href="#rq2" data-sec="rq2">rq2</a></li>
+        <li><a href="#rq3" data-sec="rq3">rq3</a></li>
+        <li><a href="#explore" data-sec="explore">explore</a></li>
+        <li><a href="#methods" data-sec="methods">methods</a></li>
+      </ul>
+      <button type="button" class="r-notes-btn" id="open-notes-btn" aria-haspopup="dialog">notes</button>
+    </nav>
+  </div>
+</header>
+
+<!-- Shared Canvas Host (docks cleanly into whichever exhibit or explorer is in view) -->
+<div class="canvas-host" id="canvas-host" hidden>
+  <canvas id="map" aria-label="Interactive visualization of Reddit communities and conflicts"></canvas>
+  <div class="stage-post" id="stage-post" hidden></div>
+  <div class="tip" id="tip" hidden></div>
+  <aside class="inspector" id="inspector" hidden></aside>
+  <p class="loading" id="loading">Loading the network…</p>
+</div>
+
+<!-- Clean Single-Column Editorial Hero -->
+<section class="col hero" id="top">
+  <h1>Bad Blood</h1>
+  <p class="hero-lead">Some Reddit communities fight with each other for years. We followed <span data-s="links" data-f="int">858,488</span> hyperlinks across <span data-s="analysis_set" data-f="int"></span> active subreddits to find out who fights with whom, what they fight about, whether targets fight back, and how these feuds shape the network.</p>
+  <div class="hero-byline">
+    <span>EPFL CS-401 Applied Data Analysis</span>
+    <span>SNAP Reddit Network (2014–2017)</span>
+    <span><b class="hot-ink" data-s="conflicts" data-f="int"></b> conflicts · <b class="calm-ink" data-s="calm" data-f="int"></b> calm pairs</span>
+  </div>
+</section>
+
+<main id="story">
+  <!-- ==================== CHAPTER 1: DEFINING CONFLICT ==================== -->
+  <section class="col chapter-prose" id="conflict" data-nav="conflict">
+    <h2>When do we call it a conflict?</h2>
+    <p class="prose">Every community in our dataset is one of the <span data-s="analysis_set" data-f="int"></span> most active English-speaking subreddits. Communities link to each other hundreds of thousands of times — most are ordinary crossposts, while some look like this real post from the SNAP archive:</p>
+    <div id="hook-example"></div>
+    <p class="prose">A single sarcastic link is not a feud. Before asking why communities fight, we need a principled way to separate a sustained conflict from a handful of negative posts that happen by chance. Let us zoom into one pair on the map and build our Beta-binomial rule<a class="fn-ref" href="#note-1" data-note="note-1">[1]</a> step by step.</p>
+  </section>
+
+  <section class="exhibit" data-exhibit="conflict" data-nav="conflict">
+    <div class="exhibit-bar">
+      <div class="exhibit-bar-in">
+        <span class="ex-bar-title">Exhibit 1 · Defining conflict on the network &amp; plane</span>
+        <span class="ex-step-count">1 / 7</span>
+      </div>
+    </div>
+    <div class="exhibit-body">
+      <div class="exhibit-steps"></div>
+      <div class="exhibit-sticky"><div class="canvas-slot"></div></div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 2: TOPICS & LANGUAGE ==================== -->
+  <section class="col chapter-prose" id="topics" data-nav="topics">
+    <h2>What do they fight about?</h2>
+    <p class="prose">Now that we know which pairs are in conflict, we look at the post titles inside each conflict using TF-IDF and NMF<a class="fn-ref" href="#note-3" data-note="note-3">[3]</a> to see what themes dominate — and then test whether the raw link structure of Reddit alone reveals the exact same fault lines, without reading a single word.</p>
+  </section>
+
+  <section class="exhibit" data-exhibit="topics" data-nav="topics">
+    <div class="exhibit-bar">
+      <div class="exhibit-bar-in">
+        <span class="ex-bar-title">Exhibit 2 · Topics from text vs. link structure</span>
+        <span class="ex-step-count">1 / 5</span>
+      </div>
+    </div>
+    <div class="exhibit-body">
+      <div class="exhibit-steps"></div>
+      <div class="exhibit-sticky"><div class="canvas-slot"></div></div>
+    </div>
+  </section>
+
+  <section class="col chapter-prose after-exhibit" id="prose-topics" data-nav="topics"></section>
+
+  <!-- ==================== CHAPTER 3: RQ1 ==================== -->
+  <section class="col chapter-prose" id="rq1" data-nav="rq1">
+    <h2>Do communities fight with the ones that are like them?</h2>
+    <p class="prose">Our first research question asks whether communities in conflict are more alike or more distant than calm pairs. We measure social similarity from SNAP user embeddings and writing-style similarity from post-level linguistic features<a class="fn-ref" href="#note-4" data-note="note-4">[4]</a>. Watch what happens when we move from raw averages to comparing each sender with itself.</p>
+  </section>
+
+  <section class="exhibit" data-exhibit="rq1" data-nav="rq1">
+    <div class="exhibit-bar">
+      <div class="exhibit-bar-in">
+        <span class="ex-bar-title">Exhibit 3 · RQ1 · Similarity, aggressive senders &amp; centrality</span>
+        <span class="ex-step-count">1 / 7</span>
+      </div>
+    </div>
+    <div class="exhibit-body">
+      <div class="exhibit-steps"></div>
+      <div class="exhibit-sticky"><div class="canvas-slot"></div></div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 4: RQ2 ==================== -->
+  <section class="col chapter-prose" id="rq2" data-nav="rq2">
+    <h2>When a community is attacked, does it fight back?</h2>
+    <p class="prose">Our second question shifts focus to the target. When one subreddit repeatedly sends negative links to another, does the target retaliate<a class="fn-ref" href="#note-5" data-note="note-5">[5]</a>, how fast does it answer, and do these conflicts fade away or persist across years?</p>
+    <div id="prose-rq2-pre"></div>
+  </section>
+
+  <section class="exhibit" data-exhibit="rq2" data-nav="rq2">
+    <div class="exhibit-bar">
+      <div class="exhibit-bar-in">
+        <span class="ex-bar-title">Exhibit 4 · RQ2 · Replay, retaliation, lag &amp; persistence</span>
+        <span class="ex-step-count">1 / 5</span>
+      </div>
+    </div>
+    <div class="exhibit-body">
+      <div class="exhibit-steps"></div>
+      <div class="exhibit-sticky"><div class="canvas-slot"></div></div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 5: RQ3 ==================== -->
+  <section class="col chapter-prose" id="rq3" data-nav="rq3">
+    <div id="prose-rq3-pre"></div>
+  </section>
+
+  <section class="exhibit" data-exhibit="rq3" data-nav="rq3">
+    <div class="exhibit-bar">
+      <div class="exhibit-bar-in">
+        <span class="ex-bar-title">Exhibit 5 · RQ3 · Balance theory, conflict triangles &amp; forecasting</span>
+        <span class="ex-step-count">1 / 6</span>
+      </div>
+    </div>
+    <div class="exhibit-body">
+      <div class="exhibit-steps"></div>
+      <div class="exhibit-sticky"><div class="canvas-slot"></div></div>
+    </div>
+  </section>
+
+  <section class="col chapter-prose after-exhibit" id="prose-rq3-post" data-nav="rq3"></section>
+
+  <!-- ==================== STANDALONE EXPLORER ==================== -->
+  <section class="explore-section" id="explore" data-nav="explore">
+    <div class="col">
+      <h2>Explore the network yourself</h2>
+      <p class="prose">Hover or tap any community to highlight its conflicts, and click it for details and real SNAP posts. Drag to pan, and use the buttons or <code>Ctrl + scroll</code> to zoom.</p>
+    </div>
+    <div class="explore-wrap">
+      <div class="explore-shell">
+        <div class="explore-toolbar">
+          <div class="seg" role="group" aria-label="View mode">
+            <button type="button" id="v-map" aria-pressed="true">User map</button>
+            <button type="button" id="v-temper" aria-pressed="false">Negativity plot</button>
+          </div>
+          <input class="exp-search" id="search" list="names" placeholder="find a subreddit (e.g. libertarian)" aria-label="Find a subreddit" autocomplete="off">
+          <datalist id="names"></datalist>
+          <div class="row-inline">
+            <button class="btn" id="zin" type="button">Zoom in</button>
+            <button class="btn" id="zout" type="button">Zoom out</button>
+            <button class="btn" id="zfit" type="button">Reset</button>
+          </div>
+        </div>
+        <div class="explore-stage canvas-slot" id="explore-stage"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== METHODS APPENDIX ==================== -->
+  <section class="col methods" id="methods" data-nav="methods">
+    <h2>Methods and limits</h2>
+    <dl>
+      <dt>Data</dt>
+      <dd>SNAP Reddit Hyperlink Network (Kumar et al., 2018), <span data-s="links" data-f="int"></span> links from January 2014 to April 2017. Our analysis set has the <span data-s="analysis_set" data-f="int"></span> communities that sent at least 50 links, write in English, have an embedding and are not meta or bot communities.</dd>
+      <dt>Conflict</dt>
+      <dd>Beta-binomial model with a prior centred on the usual share of negative links (<span data-s="reference" data-f="pct1"></span>) and a weight of <span data-s="prior_weight" data-f="dec1"></span> links estimated by maximum likelihood. A pair is a conflict if its 90% interval is above 1.75 times the usual share, and calm if it is below.</dd>
+      <dt>Labels</dt>
+      <dd>Communities (meta or bot, or not) and negative links (hostile or neutral) labelled with Claude Haiku using our own rules. We checked them on a random sample of 120 links and 100 communities, each labelled by hand by two of the five of us.</dd>
+      <dt>Topics and words</dt>
+      <dd>TF-IDF on post titles with one document per conflict, and NMF with eight topics. Log-odds ratio with an informative Dirichlet prior (Monroe, Colaresi and Quinn, 2008). The same classification from the links uses Louvain on the matrix of links, with each group given the topic of most of its conflicts and 1,000 shuffles of the topics as the chance level, NMF on the same matrix for the shares, and t-SNE of the links for the second map.</dd>
+      <dt>RQ1</dt>
+      <dd>Social similarity from the user embeddings and style similarity from writing features. OLS with errors clustered by sender and fixed effects. For the aggressive communities, permutation tests against random groups matched on activity. PageRank on the directed network of links and betweenness on the undirected one (500 sources).</dd>
+      <dt>RQ2</dt>
+      <dd>Expected negative answers from the usual share of each target. Binomial GLM with errors clustered by target. Wilcoxon signed-rank test for escalation, and the conflict rule applied separately before and after 2016 for persistence.</dd>
+      <dt>RQ3</dt>
+      <dd>Undirected signed network of the decided pairs, compared with shuffled labels and with random networks drawn from a logistic regression with one effect per sender and per target (1,000 draws). Configuration model for the triangles of conflicts (500 draws), and degree-preserving swaps that only move conflicts between linked pairs (200 draws). Forecast with a logistic regression and 5-fold cross-validation grouped by sender.</dd>
+      <dt>Multiple testing</dt>
+      <dd>We corrected the p-values of our 15 main tests with Bonferroni and Holm. 9 of them survive Holm, including all the main results of RQ1, RQ2 and RQ3. The lack of escalation and the small increase of links from A's friends do not survive, so we only read them as hints.</dd>
+      <dt>Other analyses</dt>
+      <dd>Propensity-score matching with difference-in-differences for the friends, and an event study with five matched control communities.</dd>
+    </dl>
+    <p class="limits">The SNAP label describes the tone of a post, and it does not tell us the intention behind it. Our analyses are observational, so the forecast shows that conflicts are predictable but not what causes them. The language model labels are only used to describe the data and to check the conflict rule. Finally, the results about closeness depend on how the embeddings are prepared, so we only report them as hints.</p>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>CS-401 Applied Data Analysis, EPFL, 2026 · Group 21 · Data: Stanford SNAP Reddit Hyperlink Network (2014–2017)</span>
+</footer>
+
+<!-- Single Unified Technical Notes Slide-Over Drawer -->
+<div class="notes-backdrop" id="notes-backdrop" hidden></div>
+<aside class="notes-drawer" id="notes-drawer" role="dialog" aria-modal="true" aria-label="Technical Notes" hidden>
+  <div class="notes-head">
+    <span>Technical Notes</span>
+    <button type="button" class="notes-close" id="notes-close" aria-label="Close technical notes">×</button>
+  </div>
+  <div class="notes-list" id="notes-list">
+    <div class="note-entry" id="note-1">
+      <div class="note-entry-head"><span>[1]</span>Beta-binomial conflict model</div>
+      <p>Prior mean is centred on the global negative-link share (<code data-s="reference" data-f="pct1"></code>) with maximum-likelihood weight <code data-s="prior_weight" data-f="dec1"></code> links. A directed pair is classified as a <b>conflict</b> when the lower bound of its 90% posterior interval exceeds <code>1.75×</code> the usual share, and <b>calm</b> when its upper bound stays below.</p>
+    </div>
+    <div class="note-entry" id="note-2">
+      <div class="note-entry-head"><span>[2]</span>Hostility label validation</div>
+      <p>Negative links were labelled as hostile or neutral with Claude Haiku using explicit rubric rules, then audited on a random sample of <code>120</code> links and <code>100</code> communities double-annotated by hand by two team members.</p>
+    </div>
+    <div class="note-entry" id="note-3">
+      <div class="note-entry-head"><span>[3]</span>Topics, Louvain &amp; log-odds words</div>
+      <p>Text topics use TF-IDF + 8-topic NMF on conflict post titles. Link-only groups use Louvain on the hyperlink matrix (compared against <code>1,000</code> random topic shuffles) and t-SNE for layout. Distinctive words use log-odds ratio with an informative Dirichlet prior (Monroe et al., 2008).</p>
+    </div>
+    <div class="note-entry" id="note-4">
+      <div class="note-entry-head"><span>[4]</span>Sender fixed-effects &amp; centrality (RQ1)</div>
+      <p>Social similarity is the cosine similarity of SNAP user embeddings; style similarity uses post-level linguistic features. Within-sender models use OLS with sender fixed effects and errors clustered by sender. Centrality uses directed PageRank and undirected betweenness (<code>500</code> sources).</p>
+    </div>
+    <div class="note-entry" id="note-5">
+      <div class="note-entry-head"><span>[5]</span>Retaliation &amp; persistence (RQ2)</div>
+      <p>Expected negative answers come from each target's own baseline negativity. Odds ratios are estimated with a Binomial GLM clustered by target; escalation uses a Wilcoxon signed-rank test, and persistence applies the conflict rule separately before and after 2016.</p>
+    </div>
+    <div class="note-entry" id="note-6">
+      <div class="note-entry-head"><span>[6]</span>Network null models &amp; Holm correction (RQ3)</div>
+      <p>Signed triangles are tested against <code>1,000</code> draws from a sender+target logistic null; conflict triangles use a configuration model (<code>500</code> draws) and degree-preserving link-constrained swaps (<code>200</code> draws). All 15 main tests are Holm-Bonferroni corrected (9 survive).</p>
+    </div>
+  </div>
+</aside>
+
+<script src="app.js?v=12"></script>
+</body>
+</html>
