@@ -42,11 +42,20 @@
     LOUD = range(NN).filter((i) => DEG[i] > 0);
   }
   const conflictNodes = () => range(NN).filter((i) => DEG[i] > 0);
+  const readPost = (lbl) => '<button type="button" class="read-post-btn" data-read-post="1">[' + (lbl || 'read post') + ']</button>';
   function clipCard(o) {
     const ia = IDX[o.a], ib = IDX[o.b];
+    const c = confOf(o.a, o.b);
+    const bp = o.useBody !== false && c && c.body_post ? c.body_post : null;
+    const title = o.body ? o.title : (bp ? bp.title : o.title);
+    const body = o.body || (bp ? bp.body : '');
+    const right = o.right || (bp && bp.date ? day(bp.date) : '');
     const cls = o.tone === 'flag' ? ' is-flag' : '';
+    const rightHtml = o.closeable
+      ? '<span class="sp-ctrls">' + (right ? '<span class="sp-count">' + esc(right) + '</span>' : '') + '<button type="button" class="sp-btn" data-sp-close="1" aria-label="Close post">×</button></span>'
+      : (right ? '<span>' + esc(right) + '</span>' : '');
     return '<div class="r-clip">' +
-      '<div class="r-clip-head"><span>' + esc(o.head || 'SNAP Archive Post') + '</span>' + (o.right ? '<span>' + esc(o.right) + '</span>' : '') + '</div>' +
+      '<div class="r-clip-head"><span>' + esc(o.head || 'SNAP Archive Post') + '</span>' + rightHtml + '</div>' +
       '<div class="r-clip-body">' +
         '<div class="r-clip-vote" aria-hidden="true">' +
           '<span class="r-clip-tri">▲</span>' +
@@ -56,7 +65,8 @@
         '</div>' +
         '<div>' +
           '<div class="r-clip-route"><span class="r-clip-route-from">Posted in ' + r(ia) + '</span><span class="r-clip-route-arrow" aria-hidden="true">→</span><span class="r-clip-route-to">linking to ' + r(ib) + '</span></div>' +
-          '<div class="r-clip-title"><span class="r-clip-flair' + cls + '">' + esc(o.flair || 'Hostile') + '</span>' + esc(o.title) + '</div>' +
+          '<div class="r-clip-title"><span class="r-clip-flair' + cls + '">' + esc(o.flair || 'Hostile') + '</span>' + esc(title) + '</div>' +
+          (body ? '<div class="r-clip-selftext"><span class="r-clip-selftext-tag">Aa</span>' + esc(body) + '</div>' : '') +
           (o.meta ? '<div class="r-clip-meta">' + esc(o.meta) + '</div>' : '') +
         '</div>' +
       '</div></div>';
@@ -71,7 +81,7 @@
     const c = confOf(a, b);
     return c && c.titles[idx || 0] ? c.titles[idx || 0] : '';
   };
-  function topicClipHtml(t) {
+  function topicSpec(t) {
     const pick = t < 0 ? 1 : t;
     const specs = {
       0: { a: 'srssucks', b: 'gamerghazi', flair: 'Gender', title: titleOf('srssucks', 'gamerghazi', 0) },
@@ -81,11 +91,15 @@
       4: { a: 'conspiracy', b: 'science', flair: 'Science', title: titleOf('conspiracy', 'science', 0) },
       5: { a: 'conspiracy', b: 'conspiratard', flair: 'Conspiracy', title: titleOf('conspiracy', 'conspiratard', 0) },
     };
-    const sp = specs[pick] || specs[1];
+    return specs[pick] || specs[1];
+  }
+  function topicClipHtml(t) {
+    const sp = topicSpec(t);
     const c = confOf(sp.a, sp.b);
     return clipCard({
       a: sp.a, b: sp.b,
-      head: t < 0 ? 'Example post · Politics (tap any topic above)' : 'Example post · ' + D.topics.names[t],
+      head: t < 0 ? 'Example post · Politics' : 'Example post · ' + D.topics.names[t],
+      closeable: true,
       flair: sp.flair,
       metric: c ? pct(c.k / c.n) : '',
       metricLbl: 'neg',
@@ -93,6 +107,7 @@
       meta: c ? c.k + ' of ' + c.n + ' links negative · ' + c.h + '/' + c.hl + ' labelled hostile' : '',
     });
   }
+  const midPt = (a, b) => [(SX[a] + SX[b]) / 2, (SY[a] + SY[b]) / 2];
 
   // ---------- canvas, positions and camera ----------
   const cv = $('#map'), ctx = cv.getContext('2d');
@@ -724,10 +739,10 @@
     const topicRows = D.topics.names.map((name, t) => ({ name, t, n: D.topics.counts[t] })).sort((x, y) => y.n - x.n);
     S({ id: 'topics',
       html: kicker('What conflicts are about') + '<h2>What do they fight about?</h2>' +
-        '<p>The dots of the plane go back to the map, where communities that share users sit close together. We put together the post titles of each conflict and looked for topics, which are groups of words that often appear together (TF-IDF and NMF)' + fn(3) + '. Politics and gender are by far the largest topics. Tap a topic to filter the map and see a real post.</p>' +
+        '<p>The dots of the plane go back to the map, where communities that share users sit close together. We put together the post titles of each conflict and looked for topics, which are groups of words that often appear together (TF-IDF and NMF)' + fn(3) + '. Politics and gender are by far the largest topics. Tap a topic to filter the map, or click any community to read a real post ' + readPost() + '.</p>' +
         '<div class="topics" role="group" aria-label="Topics">' + topicRows.map((r) => '<button type="button" class="topic" data-t="' + r.t + '" aria-pressed="false"><i style="background:' + TOPIC_COLORS[r.t] + '"></i><span>' + esc(r.name) + '</span><b>' + r.n + '</b></button>').join('') + '</div>' +
-        '<div id="topic-clip">' + topicClipHtml(-1) + '</div>' +
         '<p class="hint">The other ' + D.topics.unclear + ' conflicts have no clear topic (grey).</p>',
+      stagePost: () => ({ html: topicClipHtml(topicFocus) }),
       camera: mapAll, base: { dots: 0.8, regions: 0.45 },
       enter() { setTopic(-1); },
       pairs: (p) => {
@@ -848,13 +863,21 @@
     const cLibNews = confOf('libertarian', 'news');
     const cElsTd = confOf('enoughlibertarianspam', 'the_donald');
     const elsIdx = IDX.enoughlibertarianspam, libIdx = IDX.libertarian;
+    const pElsLibSim = PAIRS.find((p) => p.conflict && p.a === elsIdx && p.b === libIdx);
     S({ id: 'rq1a-3',
       html: '<p>However, most conflicts come from a few senders that are far from almost everybody. To compare like with like, we keep only the ' + nSenders + ' senders that have both conflicts and calm pairs, so that each sender is compared with itself.</p>' +
-        '<p>For these senders, the gap almost disappears (' + dec(withinMeans[0][0]) + ' compared to ' + dec(withinMeans[1][0]) + '). Take ' + r(elsIdx) + ': it has 14 conflicts and 4 calm pairs (avg similarity 0.48), and its rival ' + r(libIdx) + ' is actually closer (' + dec(cElsLib.social) + '). In a regression with one effect per sender' + fn(4) + ', the gap is no longer different from zero (' + social4.estimate.toFixed(2) + ', CI ' + social4.low.toFixed(2) + ' to ' + social4.high.toFixed(2) + ').</p>' +
-        clipCard({ a: 'enoughlibertarianspam', b: 'libertarian', head: 'Within-sender example', flair: 'Close rival', tone: 'flag', metric: dec(cElsLib.social), metricLbl: 'sim', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: 'closer than its calm pairs (0.48 avg)' }) +
+        '<p>For these senders, the gap almost disappears (' + dec(withinMeans[0][0]) + ' compared to ' + dec(withinMeans[1][0]) + '). Take ' + r(elsIdx) + ': it has 14 conflicts and 4 calm pairs (avg similarity 0.48), and its rival ' + r(libIdx) + ' is actually closer (' + dec(cElsLib.social) + ') ' + readPost() + '. In a regression with one effect per sender' + fn(4) + ', the gap is no longer different from zero (' + social4.estimate.toFixed(2) + ', CI ' + social4.low.toFixed(2) + ' to ' + social4.high.toFixed(2) + ').</p>' +
         '<p>This is Simpson\'s paradox: rivals are more distant overall mostly because of which communities start conflicts.</p>',
+      stagePost: () => ({
+        html: clipCard({ a: 'enoughlibertarianspam', b: 'libertarian', head: 'Within-sender example', closeable: true, flair: 'Close rival', tone: 'flag', metric: dec(cElsLib.social), metricLbl: 'sim', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: 'closer than its calm pairs (0.48 avg)' }),
+      }),
       camera: mapAll, layout: SIM, base: { dots: 0.1 }, means: () => withinMeans,
-      pairs: (p) => (sameSender(p) ? [p.conflict ? C.hot : C.calm, 0.95] : [C.neutral, 0.12]) });
+      pairs: (p) => (sameSender(p) ? [p.conflict ? C.hot : C.calm, 0.95] : [C.neutral, 0.12]),
+      overlay(a) {
+        if (!pElsLibSim) return;
+        const pos = SIM.pos(pElsLibSim, SIM.box());
+        if (pos) withAlpha(a, () => { ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pos[0], pos[1], 6.5, 0, 6.2832); ctx.stroke(); dotAt(pos[0], pos[1], 3.5, C.hot, a); });
+      } });
 
     S({ id: 'rq1b-0',
       html: kicker('RQ1 · Are rivals alike?') + '<h2>Who starts conflicts?</h2>' +
@@ -893,8 +916,10 @@
     const targetSet = new Set(CONF.map((c) => c.b)), senderSet = new Set(senderList);
     S({ id: 'rq1b-up',
       html: '<p>Where are senders and targets in the network? The size of each dot is now its PageRank, which is high for a subreddit that receives links from many important subreddits. Senders shrink and targets grow.</p>' +
-        '<p>The median sender (red) is at the ' + ordinal(Math.round(100 * CT.conflicts['PageRank percentile, sender'])) + ' percentile of PageRank, and its target (dark) at the ' + ordinal(Math.round(100 * CT.conflicts['PageRank percentile, target'])) + '. In <span class="num hot">' + pct(CT.conflicts['target more central than sender']) + '</span> of conflicts the target is more central than the sender, compared to ' + pct(CT['calm pairs']['target more central than sender']) + ' of calm pairs (p < 0.0001). Conflicts punch up — like ' + r(elsIdx) + ' (37th pct) attacking ' + r(libIdx) + ' (91st) and ' + r(IDX.news) + ' (100th).</p>' +
-        clipCard({ a: 'enoughlibertarianspam', b: 'news', head: 'Punching up example', flair: 'Small → Hub', metric: '37→100', metricLbl: 'PR pct', title: titleOf('enoughlibertarianspam', 'news', 1), meta: cElsNews.k + ' of ' + cElsNews.n + ' links negative (' + pct(cElsNews.k / cElsNews.n) + ')' }),
+        '<p>The median sender (red) is at the ' + ordinal(Math.round(100 * CT.conflicts['PageRank percentile, sender'])) + ' percentile of PageRank, and its target (dark) at the ' + ordinal(Math.round(100 * CT.conflicts['PageRank percentile, target'])) + '. In <span class="num hot">' + pct(CT.conflicts['target more central than sender']) + '</span> of conflicts the target is more central than the sender, compared to ' + pct(CT['calm pairs']['target more central than sender']) + ' of calm pairs (p < 0.0001). Conflicts punch up — like ' + r(elsIdx) + ' (37th pct) attacking ' + r(libIdx) + ' (91st) and ' + r(IDX.news) + ' (100th) ' + readPost() + '.</p>',
+      stagePost: () => ({
+        html: clipCard({ a: 'enoughlibertarianspam', b: 'news', head: 'Punching up example', closeable: true, flair: 'Small → Hub', metric: '37→100', metricLbl: 'PR pct', title: titleOf('enoughlibertarianspam', 'news', 1), meta: cElsNews.k + ' of ' + cElsNews.n + ' links negative (' + pct(cElsNews.k / cElsNews.n) + ')' }),
+      }),
       camera: mapAll, base: { dots: 0 }, pairs: (p) => (p.conflict ? [C.hot, 0.45] : false),
       overlay(a) {
         dots(range(NN).filter((i) => !targetSet.has(i) && !senderSet.has(i)), C.ink2, a * 0.25, 0.6);
@@ -927,9 +952,11 @@
 
     S({ id: 'pair',
       html: kicker('RQ2 · The two sides') + '<h2>When a community is attacked, does it fight back?</h2>' +
-        '<p>Our second question shifts focus to the target. Return to ' + r(elsIdx) + ' and ' + r(libIdx) + ': over three years, ' + r(elsIdx) + ' sent ' + cElsLib.n + ' links to ' + r(libIdx) + ', ' + cElsLib.k + ' of them negative (' + pct(cElsLib.k / cElsLib.n) + ').</p>' +
-        clipCard({ a: 'enoughlibertarianspam', b: 'libertarian', head: 'One-sided feud', flair: 'Hostile', metric: cElsLib.k + '/' + cElsLib.n, metricLbl: 'neg', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: 'target replied only ' + cElsLib.back_n + ' times (' + cElsLib.back_k + ' negative)' }) +
+        '<p>Our second question shifts focus to the target. Return to ' + r(elsIdx) + ' and ' + r(libIdx) + ': over three years, ' + r(elsIdx) + ' sent ' + cElsLib.n + ' links to ' + r(libIdx) + ', ' + cElsLib.k + ' of them negative (' + pct(cElsLib.k / cElsLib.n) + ') ' + readPost() + '.</p>' +
         '<p>' + r(libIdx) + ' almost never links back — only ' + cElsLib.back_n + ' times in three years, with ' + cElsLib.back_k + ' negative link (' + pct(cElsLib.back_k / cElsLib.back_n) + ' vs. its ' + pct(N[libIdx].base) + ' baseline). Does that one-sided pattern hold across all ' + fmt(s.conflicts) + ' conflicts?</p>',
+      stagePost: () => ({
+        html: clipCard({ a: 'enoughlibertarianspam', b: 'libertarian', head: 'One-sided feud', closeable: true, flair: 'Hostile', metric: cElsLib.k + '/' + cElsLib.n, metricLbl: 'neg', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: 'target replied only ' + cElsLib.back_n + ' times (' + cElsLib.back_k + ' negative)' }),
+      }),
       camera: () => fitCamera([elsIdx, libIdx], { minSide: 0.12, pad: 1.6 }), base: { dots: 0.5 }, pairs: () => null,
       overlay(a) {
         arrows([[elsIdx, libIdx]], C.hot, 0.95 * a, 2.8, { head: 9 });
@@ -953,19 +980,20 @@
     const pElsLib = PAIRS.find((p) => p.conflict && p.a === elsIdx && p.b === libIdx);
     S({ id: 'speed',
       html: '<p>Answers are slow. Each dot is now a conflict where the target answered with a negative link, placed at the number of days between the first attack and the first negative answer.</p>' +
-        '<p>Only ' + pct(ans.within_month) + ' of answers come in the first month (amber), and half take more than <span class="num">' + Math.round(ans.lag_median) + '</span> days. For ' + r(elsIdx) + ' → ' + r(libIdx) + ', the target only sent one negative reply back — ' + Math.round(cElsLib.lag) + ' days later. Conflicts also do not escalate (' + pct(ans.first_half) + ' negative in the first half vs. ' + pct(ans.second_half) + ' in the second).</p>' +
-        clipCard({ a: 'enoughlibertarianspam', b: 'libertarian', head: 'Slow, one-sided reply', flair: '394d lag', tone: 'flag', metric: Math.round(cElsLib.lag) + 'd', metricLbl: 'lag', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: 'target replied ' + cElsLib.back_k + ' negative link out of ' + cElsLib.back_n + ' total' }),
+        '<p>Only ' + pct(ans.within_month) + ' of answers come in the first month (amber), and half take more than <span class="num">' + Math.round(ans.lag_median) + '</span> days. For ' + r(elsIdx) + ' → ' + r(libIdx) + ', the target only sent one negative reply back — ' + Math.round(cElsLib.lag) + ' days later ' + readPost() + '. Conflicts also do not escalate (' + pct(ans.first_half) + ' negative in the first half vs. ' + pct(ans.second_half) + ' in the second).</p>',
+      stagePost: () => ({
+        html: clipCard({ a: 'enoughlibertarianspam', b: 'libertarian', head: 'Slow, one-sided reply', closeable: true, flair: '394d lag', tone: 'flag', metric: Math.round(cElsLib.lag) + 'd', metricLbl: 'lag', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: 'target replied ' + cElsLib.back_k + ' negative link out of ' + cElsLib.back_n + ' total' }),
+      }),
       camera: mapAll, layout: LAG, base: { dots: 0.1 },
       pairs: (p) => (lagSlot && lagSlot[p.i] ? [p.lag <= 30 ? C.flag : C.hot2, 0.95] : false),
       enter() { LAG.box(); },
       overlay(a) {
         if (!pElsLib || !lagSlot || !lagSlot[pElsLib.i]) return;
-        const b = LAG.box(), pos = LAG.pos(pElsLib, b);
+        const pos = LAG.pos(pElsLib, LAG.box());
         if (!pos) return;
         withAlpha(a, () => {
-          ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pos[0], pos[1], 6, 0, 6.2832); ctx.stroke();
-          cline(pos[0], pos[1] - 7, pos[0], b.T + 38, C.ink, 1.2, [3, 3]);
-          ctext('r/enoughlibertarianspam → r/libertarian (394d)', pos[0], b.T + 28, { align: 'center', color: C.ink, size: 11.5, weight: 600 });
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pos[0], pos[1], 6.5, 0, 6.2832); ctx.stroke();
+          dotAt(pos[0], pos[1], 3.5, C.flag, a);
         });
       } });
 
@@ -1031,8 +1059,10 @@
     S({ id: 'enemies',
       html: '<h2>Do communities attack the same targets?</h2>' +
         '<p>Next, we keep only the conflicts and look for triangles where every pair is in conflict. There are <span class="num hot">' + s.conflict_triangles + '</span> of them (filled in red), compared to ' + Math.round(s.configuration_mean) + ' in random networks where every community keeps its number of conflicts.</p>' +
-        '<p>However, these triangles are not three-way wars. Usually two rivals attack the same giant hub — just like ' + r(elsIdx) + ' and ' + r(libIdx) + ' both attacking ' + r(IDX.news) + '. Only ' + threeWay.length + ' triangles have all three communities attacking (amber), all involving r/gamerghazi and r/kotakuinaction.</p>' +
-        clipCard({ a: 'libertarian', b: 'news', head: 'Shared-target triangle', flair: 'Triangle leg', metric: pct(cLibNews.k / cLibNews.n), metricLbl: 'neg', title: titleOf('libertarian', 'news', 1), meta: 'closes triangle [r/enoughlibertarianspam, r/libertarian, r/news]' }),
+        '<p>However, these triangles are not three-way wars. Usually two rivals attack the same giant hub — just like ' + r(elsIdx) + ' and ' + r(libIdx) + ' both attacking ' + r(IDX.news) + ' ' + readPost() + '. Only ' + threeWay.length + ' triangles have all three communities attacking (amber), all involving r/gamerghazi and r/kotakuinaction.</p>',
+      stagePost: () => ({
+        html: clipCard({ a: 'libertarian', b: 'news', head: 'Shared-target triangle', closeable: true, flair: 'Triangle leg', metric: pct(cLibNews.k / cLibNews.n), metricLbl: 'neg', title: titleOf('libertarian', 'news', 1), meta: 'closes triangle [r/enoughlibertarianspam, r/libertarian, r/news]' }),
+      }),
       camera: mapAll, base: { dots: 0.5 },
       pairs: (p) => (p.conflict ? (inTriangle.has(p.a * 1e5 + p.b) ? [C.hot, 0.9] : null) : false),
       overlay(a) {
@@ -1090,8 +1120,10 @@
     const elsTdFc = fpairs.find((p) => p.a === elsIdx && p.b === IDX.the_donald);
     S({ id: 'forecast-1',
       html: '<p>Then we open the data of 2016 and 2017. <span class="num hot">' + pct(F.top_new_hits) + '</span> of these ' + F.top_new + ' pairs became conflicts (red), compared to ' + pct(F.new_base) + ' of new pairs on average. Since conflicts are rare, we also check precision and recall: average precision is ' + dec(F.average_precision) + ' vs. ' + dec(F.base_rate) + ' at random.</p>' +
-        '<p>The sender and target alone give an AUC of ' + F.auc['Sender and target'].toFixed(2) + ', driven by how negative the sender already was with everybody else — which is how the model predicts ' + r(elsIdx) + ' → ' + r(IDX.the_donald) + ' (' + dec(elsTdFc ? elsTdFc.p : 0.68) + ') before they ever fight.</p>' +
-        clipCard({ a: 'enoughlibertarianspam', b: 'the_donald', head: 'Predicted 2016–17 conflict', flair: 'Forecast hit', tone: 'flag', metric: dec(elsTdFc ? elsTdFc.p : 0.68), metricLbl: 'prob', title: titleOf('enoughlibertarianspam', 'the_donald', 1), meta: cElsTd.k + ' of ' + cElsTd.n + ' links negative (' + cElsTd.h + '/' + cElsTd.hl + ' hostile)' }),
+        '<p>The sender and target alone give an AUC of ' + F.auc['Sender and target'].toFixed(2) + ', driven by how negative the sender already was with everybody else — which is how the model predicts ' + r(elsIdx) + ' → ' + r(IDX.the_donald) + ' (' + dec(elsTdFc ? elsTdFc.p : 0.68) + ') before they ever fight ' + readPost() + '.</p>',
+      stagePost: () => ({
+        html: clipCard({ a: 'enoughlibertarianspam', b: 'the_donald', head: 'Predicted 2016–17 conflict', closeable: true, flair: 'Forecast hit', tone: 'flag', metric: dec(elsTdFc ? elsTdFc.p : 0.68), metricLbl: 'prob', title: titleOf('enoughlibertarianspam', 'the_donald', 1), meta: cElsTd.k + ' of ' + cElsTd.n + ' links negative (' + cElsTd.h + '/' + cElsTd.hl + ' hostile)' }),
+      }),
       camera: mapAll, base: { dots: 0.5 }, pairs: () => false,
       overlay(a) {
         lines(fpairs.map((p) => [p.a, p.b]), C.neutral, 0.1 * a, 0.6);
@@ -1135,11 +1167,83 @@
       pairs: (p) => (p.conflict ? [C.hot, 0.6] : [C.calm, 0.25]),
       overlay(a) { dots(aggressive, C.hot, a * 0.9); } });
   }
+  let pinnedNode = -1, pinnedIdx = 0, stagePostOpen = false;
+  const isMapInteractive = (s) => !!(s && !s.explore && !s.layout && !s.scene);
+  function nodePosts(i) {
+    if (i < 0) return [];
+    const seen = new Set();
+    return outOf[i].concat(inOf[i]).filter((c) => {
+      if (!c.titles || !c.titles.length) return false;
+      const k = c.a * 1e5 + c.b;
+      if (seen.has(k)) return false;
+      seen.add(k); return true;
+    }).sort((a, b) => b.k - a.k);
+  }
+  function closeStagePost() {
+    pinnedNode = -1; pinnedIdx = 0; stagePostOpen = false;
+    const el = $('#stage-post');
+    const wasOpen = el && !el.hidden;
+    if (el) { el.hidden = true; el.innerHTML = ''; }
+    if (wasOpen) resize();
+    dirty = true;
+  }
+  function updateStagePost(s) {
+    const el = $('#stage-post');
+    if (!el) return;
+    const wasOpen = !el.hidden;
+    if (!s || s.explore) { closeStagePost(); return; }
+    if (pinnedNode >= 0 && isMapInteractive(s)) {
+      const list = nodePosts(pinnedNode);
+      if (list.length) {
+        const idx = ((pinnedIdx % list.length) + list.length) % list.length;
+        pinnedIdx = idx;
+        const c = list[idx];
+        const bp = c.body_post;
+        const postTitle = bp ? bp.title : c.titles[0];
+        const postBody = bp ? bp.body : '';
+        const postDate = bp && bp.date ? day(bp.date) + ' · ' : '';
+        const ctrls = '<span class="sp-ctrls">' +
+          (list.length > 1 ? '<button type="button" class="sp-btn" data-sp-nav="-1" aria-label="Previous conflict">‹</button><span class="sp-count">' + (idx + 1) + '/' + list.length + '</span><button type="button" class="sp-btn" data-sp-nav="1" aria-label="Next conflict">›</button>' : '') +
+          '<button type="button" class="sp-btn" data-sp-close="1" aria-label="Close post">×</button></span>';
+        el.innerHTML = '<div class="r-clip">' +
+          '<div class="r-clip-head"><span>r/' + esc(NAME[pinnedNode]) + '</span>' + ctrls + '</div>' +
+          '<div class="r-clip-body">' +
+            '<div class="r-clip-vote" aria-hidden="true"><span class="r-clip-tri">▲</span><span class="r-clip-score">' + pct(c.k / c.n) + '</span><span class="r-clip-lbl">neg</span><span class="r-clip-tri dn">▼</span></div>' +
+            '<div>' +
+              '<div class="r-clip-route"><span class="r-clip-route-from">Posted in ' + r(c.a) + '</span><span class="r-clip-route-arrow" aria-hidden="true">→</span><span class="r-clip-route-to">linking to ' + r(c.b) + '</span></div>' +
+              '<div class="r-clip-title"><span class="r-clip-flair">' + (c.hl ? pct(c.h / c.hl) + ' hostile' : 'Conflict') + '</span>' + esc(postTitle) + '</div>' +
+              (postBody ? '<div class="r-clip-selftext"><span class="r-clip-selftext-tag">Aa</span>' + esc(postBody) + '</div>' : '') +
+              '<div class="r-clip-meta">' + postDate + c.k + ' of ' + c.n + ' links negative' + (c.hl ? ' · ' + c.h + '/' + c.hl + ' hostile' : '') + (c.back_n ? ' · replied ' + c.back_k + '/' + c.back_n : '') + '</div>' +
+            '</div>' +
+          '</div></div>';
+        el.hidden = false;
+        if (!wasOpen) resize();
+        dirty = true;
+        return;
+      }
+      pinnedNode = -1;
+    }
+    if (stagePostOpen && s.stagePost) {
+      el.innerHTML = s.stagePost().html;
+      el.hidden = false;
+    } else {
+      el.hidden = true; el.innerHTML = '';
+    }
+    if (!el.hidden !== wasOpen) resize();
+    dirty = true;
+  }
+  function drawPinnedConflict() {
+    if (pinnedNode < 0 || !isMapInteractive(cur)) return;
+    const list = nodePosts(pinnedNode);
+    if (!list.length) return;
+    const c = list[pinnedIdx % list.length];
+    arrows([[c.a, c.b]], C.ink, 0.95, 2.8, { head: 8 });
+    label(c.a, null, true); label(c.b, null, true);
+  }
   function setTopic(t) {
     topicFocus = t;
     document.querySelectorAll('.topic').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.t === t)));
-    const slot = $('#topic-clip');
-    if (slot) slot.innerHTML = topicClipHtml(t);
+    if (cur && cur.id === 'topics' && stagePostOpen) updateStagePost(cur);
     dirty = true;
   }
   function lines(pairs, color, alpha, width) {
@@ -1210,6 +1314,7 @@
       }
     }
     applyState(s, instant);
+    closeStagePost();
     if (s.enter) s.enter();
     canvasHost.classList.toggle('exploring', !!s.explore);
     if (!s.explore) { selected = -1; $('#inspector').hidden = true; }
@@ -1311,6 +1416,7 @@
     labels = [];
     if (cur.overlay && k >= 0.35) cur.overlay(k < 1 ? (k - 0.35) / 0.65 : 1);
     drawFocus();
+    drawPinnedConflict();
     drawLabels(1);
     ctx.globalAlpha = 1;
   }
@@ -1345,13 +1451,27 @@
     cv.classList.toggle('pointing', i >= 0);
     if (i < 0) { tip.hidden = true; return; }
     const n = D.nodes[i];
-    tip.innerHTML = '<b>r/' + esc(n.id) + '</b><span>' + pct(n.neg, 1) + ' of its ' + fmt(n.sent) + ' links negative · ' + fmt(n.received) + ' received' + (n.out + n.in ? '<br>conflicts: starts ' + n.out + ', receives ' + n.in : '<br>in no conflict') + '</span>';
+    const canRead = isMapInteractive(cur) && nodePosts(i).length > 0;
+    tip.innerHTML = '<b>r/' + esc(n.id) + '</b><span>' + pct(n.neg, 1) + ' of its ' + fmt(n.sent) + ' links negative · ' + fmt(n.received) + ' received' + (n.out + n.in ? '<br>conflicts: starts ' + n.out + ', receives ' + n.in : '<br>in no conflict') + (canRead ? '<br><i>Click to read a real post</i>' : '') + '</span>';
     tip.hidden = false;
     tip.style.left = clamp(mx + 14, 4, W - tip.offsetWidth - 4) + 'px'; tip.style.top = clamp(my + 14, 4, H - tip.offsetHeight - 4) + 'px';
   });
   cv.addEventListener('pointerup', (e) => {
     if (drag && !drag.moved && cur && cur.explore) { const [mx, my] = local(e); select(nearest(mx, my)); }
     drag = null;
+  });
+  cv.addEventListener('click', (e) => {
+    if (!cur || !isMapInteractive(cur)) return;
+    const [mx, my] = local(e);
+    const i = nearest(mx, my);
+    if (i >= 0 && nodePosts(i).length) {
+      if (pinnedNode === i) pinnedIdx++;
+      else { pinnedNode = i; pinnedIdx = 0; }
+      stagePostOpen = false;
+      updateStagePost(cur);
+    } else if (pinnedNode >= 0 || stagePostOpen) {
+      closeStagePost();
+    }
   });
   cv.addEventListener('pointerleave', () => { if (hover >= 0) { hover = -1; dirty = true; } tip.hidden = true; });
   cv.addEventListener('wheel', (e) => { if (!cur || !cur.explore || !e.ctrlKey) return; e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.004)); }, { passive: false });
@@ -1363,11 +1483,13 @@
     if (i < 0) { insp.hidden = true; return; }
     const n = D.nodes[i];
     const rows = outOf[i].map((c) => ({ o: c.b, arrow: c.mutual ? '↔' : '→', c })).concat(inOf[i].filter((c) => !c.mutual).map((c) => ({ o: c.a, arrow: '←', c }))).sort((a, b) => b.c.k - a.c.k);
-    const q = outOf[i].find((c) => c.titles.length);
+    const q = outOf[i].find((c) => c.body_post || c.titles.length);
+    const qTitle = q ? (q.body_post ? q.body_post.title : q.titles[0]) : '';
+    const qBody = q && q.body_post ? q.body_post.body : '';
     insp.innerHTML = '<header><h3><a href="https://www.reddit.com/r/' + encodeURIComponent(n.id) + '/" target="_blank" rel="noopener">r/' + esc(n.id) + '</a></h3><button class="close" type="button" aria-label="Close">×</button></header>' +
       '<div class="meta">' + (n.type !== 'regular' ? (n.type === 'opposition' ? 'against ' + esc(n.about || 'another community') : esc(n.type) + (n.about ? ' of ' + esc(n.about) : '')) + ' · ' : '') + pct(n.neg) + ' of its ' + fmt(n.sent) + ' links negative · ' + fmt(n.received) + ' links received</div>' +
       (rows.length ? '<ul>' + rows.map((x) => '<li><button type="button" data-n="' + x.o + '"><span class="arrow">' + x.arrow + '</span><span class="name">r/' + esc(NAME[x.o]) + '</span><span class="n">' + x.c.k + ' of ' + x.c.n + ' negative</span></button></li>').join('') + '</ul>' : '<div class="meta">In no conflict.</div>') +
-      (q ? '<q>' + esc(q.titles[0]) + '</q><div class="meta">Post linking to r/' + esc(NAME[q.b]) + '</div>' : '');
+      (q ? '<q>' + esc(qTitle) + '</q>' + (qBody ? '<div class="r-clip-selftext"><span class="r-clip-selftext-tag">Aa</span>' + esc(qBody) + '</div>' : '') + '<div class="meta">Posted in r/' + esc(n.id) + ' → linking to r/' + esc(NAME[q.b]) + '</div>' : '');
     insp.hidden = false;
     insp.querySelector('.close').onclick = () => select(-1);
     insp.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => focusOn(+b.dataset.n)));
@@ -1397,14 +1519,23 @@
   $('#open-notes-btn').addEventListener('click', () => openNote('note-1'));
   $('#notes-close').addEventListener('click', closeNotes);
   notesBackdrop.addEventListener('click', closeNotes);
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !notesDrawer.hidden) closeNotes(); });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!notesDrawer.hidden) closeNotes();
+      if (pinnedNode >= 0 || stagePostOpen) closeStagePost();
+    }
+  });
 
   // ---------- opening real-post hook (Chapter 1) ----------
   function renderHookExample() {
     const c = confOf('enoughlibertarianspam', 'libertarian');
     const ia = IDX.enoughlibertarianspam, ib = IDX.libertarian;
+    const bp = c && c.body_post ? c.body_post : null;
+    const hookTitle = bp ? bp.title : titleOf('enoughlibertarianspam', 'libertarian', 0);
+    const hookBody = bp ? bp.body : '';
+    const hookDate = bp && bp.date ? day(bp.date) : '2014–2017';
     return '<div class="reddit-list">' +
-      '<div class="rl-head"><span>SNAP Archive · Real Hyperlink Post</span><span class="rl-head-sub">2014–2017</span></div>' +
+      '<div class="rl-head"><span>SNAP Archive · Real Hyperlink Post</span><span class="rl-head-sub">' + esc(hookDate) + '</span></div>' +
       '<ol class="rl-items"><li class="rl-item">' +
         '<span class="rl-rank">1</span>' +
         '<div class="rl-vote" aria-hidden="true">' +
@@ -1415,7 +1546,8 @@
         '</div>' +
         '<div class="rl-main">' +
           '<div class="rl-route"><span class="rl-route-from">Posted in ' + r(ia) + '</span><span class="rl-route-arrow" aria-hidden="true">→</span><span class="rl-route-to">linking to ' + r(ib) + '</span></div>' +
-          '<div class="rl-title-row"><span class="rl-flair">Hostile</span><span class="rl-title">' + esc(titleOf('enoughlibertarianspam', 'libertarian', 0)) + '</span></div>' +
+          '<div class="rl-title-row"><span class="rl-flair">Hostile</span><span class="rl-title">' + esc(hookTitle) + '</span></div>' +
+          (hookBody ? '<div class="r-clip-selftext"><span class="r-clip-selftext-tag">Aa</span>' + esc(hookBody) + '</div>' : '') +
           '<div class="rl-tagline">' + c.k + ' of ' + c.n + ' links negative (' + pct(c.k / c.n) + ') · ' + c.h + '/' + c.hl + ' labelled hostile</div>' +
           '<div class="rl-actions">' +
             '<button type="button" class="rl-action" data-inspect="' + ia + '">inspect r/enoughlibertarianspam on map</button>' +
@@ -1491,6 +1623,15 @@
     document.body.addEventListener('click', (e) => {
       const noteLink = e.target.closest('[data-note]');
       if (noteLink) { e.preventDefault(); openNote(noteLink.dataset.note); return; }
+      if (e.target.closest('[data-read-post]')) {
+        pinnedNode = -1; pinnedIdx = 0;
+        stagePostOpen = !stagePostOpen;
+        updateStagePost(cur);
+        return;
+      }
+      const navBtn = e.target.closest('[data-sp-nav]');
+      if (navBtn && pinnedNode >= 0) { pinnedIdx += +navBtn.dataset.spNav; updateStagePost(cur); return; }
+      if (e.target.closest('[data-sp-close]')) { closeStagePost(); return; }
       const inspectBtn = e.target.closest('[data-inspect]');
       if (inspectBtn) {
         const i = +inspectBtn.dataset.inspect;
@@ -1504,7 +1645,7 @@
   }
   addEventListener('resize', resize);
   requestAnimationFrame(frame);
-  fetch('network.json').then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); }).then(init).catch((err) => {
+  fetch('network.json?v=18').then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); }).then(init).catch((err) => {
     $('#loading').textContent = 'Could not load network.json (' + err.message + '). Serve this folder over HTTP, for example with python -m http.server.';
   });
 })();
