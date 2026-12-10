@@ -42,11 +42,11 @@
     LOUD = range(NN).filter((i) => DEG[i] > 0);
   }
   const conflictNodes = () => range(NN).filter((i) => DEG[i] > 0);
-  const readPost = (lbl) => '<button type="button" class="read-post-btn" data-read-post="1">[' + (lbl || 'read post') + ']</button>';
+  const readPost = () => '';
   function clipCard(o) {
     const ia = IDX[o.a], ib = IDX[o.b];
     const c = confOf(o.a, o.b);
-    const bp = o.useBody !== false && c && c.body_post ? c.body_post : null;
+    const bp = o.useBody !== false && c && c.body_post && c.body_post.neg ? c.body_post : null;
     const title = o.body ? o.title : (bp ? bp.title : o.title);
     const body = o.body || (bp ? bp.body : '');
     const right = o.right || (bp && bp.date ? day(bp.date) : '');
@@ -82,16 +82,16 @@
     return c && c.titles[idx || 0] ? c.titles[idx || 0] : '';
   };
   function topicSpec(t) {
-    const pick = t < 0 ? 1 : t;
-    const specs = {
-      0: { a: 'srssucks', b: 'gamerghazi', flair: 'Gender', title: titleOf('srssucks', 'gamerghazi', 0) },
-      1: { a: 'enoughlibertarianspam', b: 'libertarian', flair: 'Politics', title: titleOf('enoughlibertarianspam', 'libertarian', 0) },
-      2: { a: 'gamingcirclejerk', b: 'games', flair: 'Games', title: titleOf('gamingcirclejerk', 'games', 0) },
-      3: { a: 'quityourbullshit', b: 'pics', flair: 'Reposts', title: titleOf('quityourbullshit', 'pics', 1) },
-      4: { a: 'conspiracy', b: 'science', flair: 'Science', title: titleOf('conspiracy', 'science', 0) },
-      5: { a: 'conspiracy', b: 'conspiratard', flair: 'Conspiracy', title: titleOf('conspiracy', 'conspiratard', 0) },
+    const nm = t >= 0 && D.topics.names[t] ? D.topics.names[t] : 'Politics and the economy';
+    const byName = {
+      'Gender and feminism': { a: 'srssucks', b: 'gamerghazi', flair: 'Gender', title: titleOf('srssucks', 'gamerghazi', 0) },
+      'Politics and the economy': { a: 'enoughlibertarianspam', b: 'libertarian', flair: 'Politics', title: titleOf('enoughlibertarianspam', 'libertarian', 0) },
+      'Games and their parodies': { a: 'gamingcirclejerk', b: 'games', flair: 'Games', title: titleOf('gamingcirclejerk', 'games', 0) },
+      'Karma and reposts': { a: 'quityourbullshit', b: 'pics', flair: 'Reposts', title: titleOf('quityourbullshit', 'pics', 1) },
+      'GMOs and science': { a: 'conspiracy', b: 'science', flair: 'Science', title: titleOf('conspiracy', 'science', 0) },
+      'Conspiracy theories': { a: 'conspiracy', b: 'conspiratard', flair: 'Conspiracy', title: titleOf('conspiracy', 'conspiratard', 0) },
     };
-    return specs[pick] || specs[1];
+    return byName[nm] || byName['Politics and the economy'];
   }
   function topicClipHtml(t) {
     const sp = topicSpec(t);
@@ -127,8 +127,8 @@
   }
   // The canvas sits in its own right-hand column beside the pinned text, so it uses its full box.
   function frameArea(plot) {
-    const f = narrow ? { l: 16, r: W - 16, t: 24, b: H - 24 } : { l: 28, r: W - 28, t: 36, b: H - 36 };
-    if (plot) { f.l += narrow ? 30 : 54; f.b -= narrow ? 28 : 36; f.t += narrow ? 22 : 14; }
+    const f = narrow ? { l: 16, r: W - 16, t: 44, b: H - 24 } : { l: 28, r: W - 28, t: 48, b: H - 34 };
+    if (plot) { f.l += narrow ? 30 : 54; f.b -= narrow ? 28 : 36; f.t += narrow ? 16 : 12; }
     return f;
   }
   const isPlot = (m) => m === 'temper' || m === 'pre';
@@ -202,7 +202,7 @@
   }
   let hover = -1, selected = -1, dirty = true;
   const focusNode = () => (hover >= 0 ? hover : selected);
-  const nodeR = (i) => (DEG[i] ? 2 + Math.sqrt(DEG[i]) * 0.9 : 1.4) * (cam.s > 1600 ? Math.min(1.8, Math.sqrt(cam.s / 1600)) : 1);
+  const nodeR = (i) => (DEG[i] ? 2.4 + Math.sqrt(DEG[i]) * 1.0 : 1.7) * (cam.s > 1600 ? Math.min(1.8, Math.sqrt(cam.s / 1600)) : 1);
 
   function arrowPath(path, heads, a, b, bend, headSize) {
     const x1 = SX[a], y1 = SY[a], x2 = SX[b], y2 = SY[b], dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
@@ -245,11 +245,13 @@
   }
   function drawBase() {
     const mapness = mode === 'map' ? posK : 1 - posK;
-    const vis = 1 - 0.85 * layoutness();
-    dots(QUIET, C.neutral, base.dots * 0.55 * vis);
-    dots(LOUD, C.link, base.dots * 0.82 * vis);
+    const vis = isNodeChart(cur) ? (1 - 0.85 * layoutness()) : 0;
+    if (vis > 0.01) {
+      dots(QUIET, C.neutral, base.dots * 0.30 * vis);
+      dots(LOUD, C.ink2, base.dots * 0.50 * vis);
+    }
     drawPairs();
-    if (base.regions > 0.01 && mode === 'map') {
+    if (base.regions > 0.01 && mode === 'map' && isNodeChart(cur)) {
       ctx.globalAlpha = base.regions * mapness * 0.85 * (1 - layoutness()); ctx.fillStyle = C.ink2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = '600 ' + (narrow ? 11 : 13) + 'px ' + FONT;
       REGIONS.forEach((g) => halo(g.label.toUpperCase(), toX(g.x), toY(g.y), 0.08));
@@ -322,6 +324,48 @@
 
   // ---------- units: pairs and triangles of the network that fly into a chart ----------
   const hash = (i) => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+  function drawLegend(items, a) {
+    if (!items || !items.length || a <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, a);
+    ctx.font = '500 11px ' + FONT;
+    const padX = 10, gap = 14, sw = 12;
+    let totalW = padX * 2 - gap;
+    const widths = items.map((it) => { const tw = ctx.measureText(it.label).width; const w = (it.kind === 'ramp' ? 36 : sw) + 6 + tw; totalW += w + gap; return w; });
+    const x0 = 12, y0 = 10, h = 26;
+    const maxW = W - 24;
+    ctx.fillStyle = 'rgba(244, 247, 251, 0.90)';
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.75)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x0, y0, Math.min(totalW, maxW), h, 3);
+    else ctx.rect(x0, y0, Math.min(totalW, maxW), h);
+    ctx.fill(); ctx.stroke();
+    let cx = x0 + padX, cy = y0 + h / 2;
+    items.forEach((it, idx) => {
+      if (cx + widths[idx] > x0 + maxW - 4) return;
+      if (it.kind === 'ring') {
+        ctx.strokeStyle = it.color; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(cx + 5, cy, 4.2, 0, 6.2832); ctx.stroke();
+      } else if (it.kind === 'line') {
+        ctx.strokeStyle = it.color; ctx.lineWidth = 2.2;
+        if (it.dash) ctx.setLineDash(it.dash);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + sw, cy); ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (it.kind === 'ramp') {
+        const g = ctx.createLinearGradient(cx, cy, cx + 36, cy);
+        g.addColorStop(0, it.color[0]); g.addColorStop(1, it.color[1]);
+        ctx.fillStyle = g; ctx.fillRect(cx, cy - 4, 36, 8);
+      } else {
+        ctx.fillStyle = it.color;
+        ctx.beginPath(); ctx.arc(cx + 5, cy, 4.2, 0, 6.2832); ctx.fill();
+      }
+      ctx.fillStyle = C.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(it.label, cx + (it.kind === 'ramp' ? 42 : sw + 5), cy + 0.5);
+      cx += widths[idx] + gap;
+    });
+    ctx.restore();
+  }
   function ctext(t, x, y, o) {
     o = o || {};
     ctx.font = (o.weight || '') + ' ' + (o.size || 12.5) + 'px ' + FONT;
@@ -447,7 +491,7 @@
       [0, 0.05, 0.2, 0.5, 1].forEach((v) => { cline(b.L, b.Y(v), b.R, b.Y(v), C.grid); ctext(pct(v), b.L - 8, b.Y(v), { align: 'right', color: C.muted, size: small }); });
       (narrow ? [1, 10, 100, 1000] : [1, 3, 10, 30, 100, 300, 1000, 3000]).forEach((n) => ctext(String(n), b.X(n), b.B + 14, { align: 'center', color: C.muted, size: small }));
       ctext('links from A to B (log scale)', (b.L + b.R) / 2, b.B + 32, { align: 'center', color: C.muted, size: small });
-      ctext('share of the links that are negative', b.L, b.T - 20, { color: C.muted, size: small });
+      ctext('share of the links that are hostile', b.L, b.T - 20, { color: C.muted, size: small });
       cline(b.L, b.Y(s.threshold), b.R, b.Y(s.threshold), C.flag, 1, [4, 4]);
       ctext('1.75 × usual = ' + pct(s.threshold, 1), b.R, b.Y(s.threshold) + 11, { align: 'right', color: C.flag, size: small });
       if (frac > 0) {
@@ -455,7 +499,7 @@
         ctx.strokeStyle = C.flag; ctx.lineWidth = 2.5; ctx.beginPath();
         for (let k = 0; k < upto; k++) (k ? ctx.lineTo(b.X(cv2.n[k]), b.Y(cv2.share[k])) : ctx.moveTo(b.X(cv2.n[k]), b.Y(cv2.share[k])));
         ctx.stroke();
-        if (frac > 0.95 && !narrow) ctext('fewest negative links for a conflict', b.X(cv2.n[cv2.n.length - 1]) - 40, b.Y(cv2.share[cv2.n.length - 1]) - 30, { align: 'right', color: C.flag, size: 12, weight: 600 });
+        if (frac > 0.95 && !narrow) ctext('fewest hostile links for a conflict', b.X(cv2.n[cv2.n.length - 1]) - 40, b.Y(cv2.share[cv2.n.length - 1]) - 30, { align: 'right', color: C.flag, size: 12, weight: 600 });
       }
     });
   }
@@ -477,8 +521,10 @@
         ctext('calm pairs', b.L - 10, b.rowY(1), { align: 'right', color: C.calm, weight: 600, size: 13 });
         means.forEach(([m, row, name]) => {
           const y = b.rowY(row), h = b.band * 0.42;
+          cline(b.X(m), y - h, b.X(m), y + h, C.night, 5);
           cline(b.X(m), y - h, b.X(m), y + h, C.ink, 2.5);
-          ctext(name + ' ' + dec(m), b.X(m), y - h - 10, { align: 'center', color: C.ink, weight: 600, size: 12.5 });
+          ctx.font = '600 12.5px ' + FONT; ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          halo(name + ' ' + dec(m), b.X(m), y - h - 10);
         });
       });
     } };
@@ -521,7 +567,7 @@
   function shape(g, p, f, to, t) {
     if (!g) return;
     if (!f && !to) {
-      if (g.alpha > 0.45) arrowPath(g.line, g.head, p.a, p.b, 0.14, 4);
+      if (g.alpha >= 0.42) arrowPath(g.line, g.head, p.a, p.b, 0.14, g.alpha >= 0.75 ? 5 : 4);
       else { g.line.moveTo(SX[p.a], SY[p.a]); g.line.lineTo(SX[p.b], SY[p.b]); }
       return;
     }
@@ -554,7 +600,7 @@
     }
     const list = Array.from(buckets.values()).sort((x, y) => x.alpha - y.alpha);
     for (const g of list) {
-      ctx.globalAlpha = g.alpha; ctx.strokeStyle = g.color; ctx.fillStyle = g.color; ctx.lineWidth = g.alpha > 0.3 ? 1.1 : 0.7;
+      ctx.globalAlpha = g.alpha; ctx.strokeStyle = g.color; ctx.fillStyle = g.color; ctx.lineWidth = g.alpha >= 0.75 ? 1.5 : g.alpha >= 0.42 ? 1.0 : 0.55;
       ctx.stroke(g.line); ctx.fill(g.head); ctx.fill(g.dot);
     }
     ctx.globalAlpha = 1;
@@ -594,7 +640,7 @@
         dotAt(fx + (tx - fx) * e, fy + (ty - fy) * e, 1.5 + (cell * 0.36 - 1.5) * e, seq[k] ? C.hot : C.neutral, top * (k < nSeen ? 1 : 0.16) * (0.4 + 0.6 * e));
       }
       const stripB = y0 + rowsNeeded * cell;
-      withAlpha(top * phase(t, 0.6, 0.9), () => ctext(narrow ? 'Each dot is one link. Red ones are negative.' : 'Each dot is one link from r/' + NAME[ia] + ' to r/' + NAME[ib] + ', in time order. Red ones are negative.', L, stripB + 16, { color: C.ink2, size: 12 }));
+      withAlpha(top * phase(t, 0.6, 0.9), () => ctext(narrow ? 'Each dot is one link. Red ones are hostile.' : 'Each dot is one link from r/' + NAME[ia] + ' to r/' + NAME[ib] + ', in time order. Red ones are hostile.', L, stripB + 16, { color: C.ink2, size: 12 }));
 
       const sy = Math.min(H - 115, stripB + (narrow ? 98 : 122)), SXs = (v) => L + (R - L - 10) * Math.min(v, 0.7) / 0.7;
       withAlpha(top * p1, () => {
@@ -605,7 +651,7 @@
         cline(SXs(thr), sy - 44, SXs(thr), sy + 6, C.flag, 2, [5, 4]);
         ctext('1.75 × usual = ' + pct(thr, 1), SXs(thr) + 6, sy - 44, { align: 'left', color: C.flag, size: 11.5, weight: 600 });
         const share = cum[nSeen] / nSeen, x = t < 2 ? L + (SXs(share) - L) * ease(p1) : SXs(share);
-        ctext(cum[nSeen] + ' of ' + nSeen + ' links negative = ' + pct(share), L, stripB + 44, { color: C.ink, size: 14.5, weight: 700 });
+        ctext(cum[nSeen] + ' of ' + nSeen + ' links hostile = ' + pct(share), L, stripB + 44, { color: C.ink, size: 14.5, weight: 700 });
         if (t >= 2) {
           const iv = ivs[nSeen], ba = phase(t, 2, 2.12);
           withAlpha(top * ba, () => {
@@ -654,8 +700,8 @@
         const x0 = b.X(P.n0[k]), y0 = b.Y(P.k0[k] / P.n0[k]), x1 = b.X(P.n1[k]), y1 = b.Y(P.k1[k] / P.n1[k]);
         const changed = P.before[k] !== P.after[k], c = u < 0.5 ? color(P.before[k]) : (changed ? (P.after[k] === 2 ? C.flag : C.ink2) : color(P.after[k]));
         const big = P.before[k] === 2 || P.after[k] === 2;
-        if (big && u > 0) { ctx.globalAlpha = show * 0.35; cline(x0, y0, lerp(x0, x1, u), lerp(y0, y1, u), c, 1); }
-        dotAt(lerp(x0, x1, u), lerp(y0, y1, u), big ? 3.4 : 2, c, show * (big ? 0.95 : 0.4));
+        if (big && u > 0) { ctx.globalAlpha = show * 0.42; cline(x0, y0, lerp(x0, x1, u), lerp(y0, y1, u), c, 1.1); }
+        dotAt(lerp(x0, x1, u), lerp(y0, y1, u), big ? 3.6 : 1.9, c, show * (big ? 0.95 : 0.24));
       }
       const elsIdx = IDX.enoughlibertarianspam, libIdx = IDX.libertarian;
       const heroK = range(n).find((k) => P.a[k] === elsIdx && P.b[k] === libIdx);
@@ -675,6 +721,12 @@
         ctext(Pa.conflict_conflict + ' of ' + (Pa.conflict_conflict + Pa.conflict_calm) + ' conflicts are still conflicts', b.R, b.T + (narrow ? 62 : 76), { align: 'right', color: C.hot, size: 13.5, weight: 700 });
         ctext(Pa.calm_conflict + ' of ' + (Pa.calm_calm + Pa.calm_conflict) + ' calm pairs became one', b.R, b.T + (narrow ? 80 : 96), { align: 'right', color: C.flag, size: 12.5, weight: 600 });
       });
+      drawLegend([
+        { color: C.hot, label: 'stayed conflict' },
+        { color: C.flag, label: 'became conflict' },
+        { color: C.ink2, label: 'cooled down' },
+        { color: C.calm, label: 'stayed calm' },
+      ], a * phase(t, 1.0, 1.4));
     });
   }
 
@@ -683,9 +735,10 @@
   const S = (s) => STEPS.push(s);
   const all = () => range(NN);
   let exploreView = 'map', topicFocus = -1, randomGroup = [];
-  const TOPIC_COLORS = ['#e24d8b', '#338ced', '#00a888', '#d28e05', '#9a7be0', '#4fc3d9'];
+  const TOPIC_COLORS = ['#c81e64', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2'];
   const kicker = (t) => '<span class="kicker">' + t + '</span>';
-  const confCalm = (p) => (p.conflict ? C.hot : [C.calm, 0.4]);
+  const confCalm = (p) => (p.conflict ? [C.hot, 0.46] : [C.calm, 0.08]);
+  const confCalmPlot = (p) => (p.conflict ? [C.hot, 0.9] : [C.calm, 0.26]);
   function iconSvg(neg) {
     const p = [[20, 4], [5, 30], [35, 30]];
     return '<svg class="icon" viewBox="0 0 40 34" aria-hidden="true">' + [[0, 1], [1, 2], [0, 2]].map(([u, v], e) => {
@@ -705,10 +758,10 @@
 
     S({ id: 'title', cls: 'title', chapter: 'conflict', bar: 'Overview · Reddit user-embedding map',
       html: kicker('Overview') + '<h2>The Reddit network</h2>' +
-        '<p>Each dot is one of the ' + fmt(s.analysis_set) + ' most active English-speaking subreddits, placed so communities that share many users sit close together. Orangered arrows are <span class="hot">conflicts</span> and blue lines are <span class="calm">calm pairs</span>.</p>' +
-        legend([[C.hot, 'conflict'], [C.calm, 'calm pair']]) +
+        '<p>Each dot is one of the ' + fmt(s.analysis_set) + ' most active English-speaking subreddits, placed so communities that share many users sit close together. Red arrows are <span class="hot">conflicts</span> and blue lines are <span class="calm">calm pairs</span>.</p>' +
         '<p class="hint">Scroll slowly to scrub through each visualization. Hover any subreddit name in the text to highlight it on the map.</p>',
-      camera: mapAll, base: { regions: 0.6 }, pairs: confCalm });
+      camera: mapAll, base: { regions: 0.6 }, pairs: confCalm,
+      overlay(a) { drawLegend([{ kind: 'line', color: C.hot, label: 'conflict' }, { kind: 'line', color: C.calm, label: 'calm pair' }], a); } });
 
     const rule = ruleScene(), pairCam = () => fitCamera([D.replay[0].a, D.replay[0].b], { minSide: 0.12, pad: 1.6 });
     const ruleText = [
@@ -719,14 +772,15 @@
       '<p>We can draw the same story on a plane, with the number of links across and the share of negative links up. The pair now leaves a trail as its links arrive, and the vertical bar is its band.</p><p>The amber line is the smallest share that makes a pair a conflict. With few links a pair needs a very high share, and with many links it only needs to be a little above ' + pct(s.threshold, 1) + '.</p>',
       '<p>Now we do this for every pair of the map, and each arrow becomes a dot on the plane.</p><p>We find <span class="num hot">' + fmt(s.conflicts) + '</span> conflicts above the amber line and ' + fmt(s.calm) + ' calm pairs. The other ' + fmt(s.undetermined) + ' pairs exchange too few links to decide. From now on, we come back to this plane and to the map to answer each question.</p>'];
     ruleText.forEach((html, beat) => S({ id: 'rule-' + beat, html, scene: rule, beat,
+      stagePost: () => ({ html: clipCard({ a: 'enoughlibertarianspam', b: 'libertarian', head: 'Our running example', flair: 'Hostile', metric: '54/213', metricLbl: 'hostile', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: '54 of 213 links hostile (25%) · crosses 10.3% threshold' }) }),
       overlay: (a) => rule.draw(rule.t, a),
       camera: beat < 3 ? pairCam : mapAll,
       layout: beat >= 3 ? PLANE : null,
       curve: () => (beat === 3 ? phase(rule.t, 3.35, 3.7) : 1),
       base: { dots: beat === 0 ? 0.5 : 0.1 },
-      pairs: beat === 4 ? confCalm : beat === 0 ? () => null : () => false }));
+      pairs: beat === 4 ? confCalmPlot : beat === 0 ? () => null : () => false }));
 
-    const hostileColor = (p) => { const q = Math.round(4 * p.h / p.hl) / 4; return mix(C.neutral, C.hot, q); };
+    const hostileColor = (p) => { const q = Math.round(4 * p.h / p.hl) / 4; return mix('#8c99a6', C.hot, q); };
     S({ id: 'labels',
       html: kicker('Defining conflict') + '<h2>Are these links really hostile?</h2>' +
         '<p>A negative post is not always hostile to the other community, because it can also simply point to a bad post there. We used Claude Haiku to label each negative link as hostile or neutral with our own rules' + fn(2) + '. The plane now colours each pair by the share of its negative links that are hostile, from grey (none) to red (all).</p>' +
@@ -734,9 +788,19 @@
         '<div class="bars"><span class="head">How often two labels agree, on 120 links that five of us labelled by hand</span>' + bar('Haiku and us', linkLabels.agree_model, 1, 'hot', pct(linkLabels.agree_model)) + bar('two of us', linkLabels.agree_us, 1, '', pct(linkLabels.agree_us)) + '</div>' +
         '<p>Haiku agrees with us more often than two of us agree with each other, so we trust these labels.</p>',
       camera: mapAll, layout: PLANE, base: { dots: 0.1 },
-      pairs: (p) => (p.hl > 0 ? [hostileColor(p), 0.9] : null) });
+      pairs: (p) => (p.hl > 0 ? [hostileColor(p), 0.36 + 0.59 * (p.h / p.hl)] : null),
+      overlay(a) { drawLegend([{ kind: 'ramp', color: ['#8c99a6', C.hot], label: '0% → 100% hostile' }, { kind: 'line', color: C.flag, label: 'conflict threshold' }], a); } });
 
     const topicRows = D.topics.names.map((name, t) => ({ name, t, n: D.topics.counts[t] })).sort((x, y) => y.n - x.n);
+    const topicShort = (name) => ({
+      'Gender and feminism': 'Gender',
+      'Politics and the economy': 'Politics',
+      'Games and their parodies': 'Games',
+      'Karma and reposts': 'Reposts',
+      'GMOs and science': 'Science',
+      'Conspiracy theories': 'Conspiracy',
+    }[name] || name);
+    const topicCanvasLegend = topicRows.filter((r) => r.n >= 6).map((r) => ({ color: TOPIC_COLORS[r.t], label: topicShort(r.name) })).concat([{ color: C.neutral, label: 'other / unclear' }]);
     S({ id: 'topics',
       html: kicker('What conflicts are about') + '<h2>What do they fight about?</h2>' +
         '<p>The dots of the plane go back to the map, where communities that share users sit close together. We put together the post titles of each conflict and looked for topics, which are groups of words that often appear together (TF-IDF and NMF)' + fn(3) + '. Politics and gender are by far the largest topics. Tap a topic to filter the map, or click any community to read a real post ' + readPost() + '.</p>' +
@@ -748,8 +812,9 @@
       pairs: (p) => {
         if (!p.conflict) return false;
         const on = topicFocus < 0 || topicFocus === p.topic;
-        return on ? [p.topic < 0 ? C.neutral : TOPIC_COLORS[p.topic], topicFocus >= 0 ? 0.95 : 0.8] : null;
-      } });
+        return on ? (p.topic < 0 ? [C.neutral, topicFocus >= 0 ? 0.5 : 0.22] : [TOPIC_COLORS[p.topic], topicFocus >= 0 ? 0.92 : 0.58]) : null;
+      },
+      overlay(a) { drawLegend(topicCanvasLegend, a); } });
 
     const wordRows = (words, z, cls) => words.map((w, k) => '<span>' + esc(w) + '</span><span class="track"><i class="' + cls + '" style="width:' + (100 * Math.abs(z[k]) / Math.abs(z[0])).toFixed(0) + '%"></i></span>').join('');
     const G = s.groups, topicOf = (t) => (t >= 0 ? TOPIC_COLORS[t] : C.neutral);
@@ -762,7 +827,26 @@
     })();
     const matches = (p) => p.topic >= 0 && groupTopic[p.a] === p.topic;
     const linkCam = () => fitCamera([0], { mode: 'groups', box: [0, 0, 1, 1], pad: 1.04 });
-    const topicLegend = legend(D.topics.names.map((n, t) => [TOPIC_COLORS[t], n, 'dot']).filter((_, t) => D.topics.counts[t] >= 10).concat([[C.neutral, 'other or no clear topic', 'dot']]));
+    const linkTopicCentroids = D.topics.names.map((name, t) => {
+      const ids = range(NN).filter((i) => groupTopic[i] === t && groupShare[i] > 0.5);
+      if (ids.length < 40) return null;
+      const xs = ids.map((i) => QX[i]).sort((a, b) => a - b);
+      const ys = ids.map((i) => QY[i]).sort((a, b) => a - b);
+      return { t, label: topicShort(name).toUpperCase(), color: TOPIC_COLORS[t], x: xs[xs.length >> 1], y: ys[ys.length >> 1] };
+    }).filter(Boolean);
+    const drawLinkTopicLabels = (a) => {
+      if (a <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, a);
+      ctx.font = '700 ' + (narrow ? 11.5 : 13) + 'px ' + FONT;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      linkTopicCentroids.forEach((c) => {
+        ctx.fillStyle = c.color;
+        halo(c.label, toX(c.x), toY(c.y), 0.08);
+      });
+      ctx.restore();
+    };
+    const linkCanvasLegend = D.topics.names.map((n, t) => ({ color: TOPIC_COLORS[t], label: topicShort(n), n: D.topics.counts[t] })).filter((r) => r.n >= 10).concat([{ color: C.neutral, label: 'other / mixed' }]);
     const sameColour = (a) => {
       for (let i = 0; i < NN; i++) {
         const t = groupTopic[i];
@@ -774,21 +858,30 @@
     S({ id: 'links-0',
       html: kicker('What conflicts are about') + '<h2>Do the links tell the same story?</h2>' +
         '<p>We gave each conflict a topic by reading the titles of its posts. Now we try to find the same topics with different data, without reading anything, only from who links to whom.</p>' +
-        '<p>For this, the subreddits move to a second map. They are the same subreddits, but now two of them are close when they link to the same communities (t-SNE of the links), and not when they share users. The arrows keep the colour of their topic from the text.</p>' + topicLegend,
+        '<p>For this, the subreddits move to a second map. They are the same subreddits, but now two of them are close when they link to the same communities (t-SNE of the links), and not when they share users. The arrows keep the colour of their topic from the text.</p>',
       mode: 'groups', camera: linkCam, base: { dots: 0.5 },
-      pairs: (p) => (p.conflict ? [topicOf(p.topic), p.topic >= 0 ? 0.75 : 0.3] : false) });
+      pairs: (p) => (p.conflict ? (p.topic >= 0 ? [topicOf(p.topic), 0.58] : [C.neutral, 0.2]) : false),
+      overlay(a) { drawLinkTopicLabels(a * 0.85); drawLegend(linkCanvasLegend, a); } });
     S({ id: 'links-1',
       html: '<p>Then Louvain splits this map into groups of subreddits that link mostly to each other. It finds ' + G.louvain_groups + ' groups, and ' + pct(G.inside) + ' of all links stay inside a group, compared to ' + pct(G.inside_expected) + ' if links were random.</p>' +
         '<p>Louvain does not know the topics, so its groups have no names. To compare the two classifications, we give each group the topic of most of its conflicts, and we colour each subreddit with the topic of its group. The colour is pale when less than half of the conflicts of the group have that topic.</p>',
       mode: 'groups', camera: linkCam, base: { dots: 0.2 },
       pairs: (p) => (p.conflict ? [topicOf(p.topic), p.topic >= 0 ? 0.35 : 0.15] : false),
-      overlay(a) { sameColour(a); } });
+      overlay(a) { sameColour(a); drawLinkTopicLabels(a); drawLegend(linkCanvasLegend, a); } });
     S({ id: 'links-2',
       html: '<p>Now every conflict has two topics, one from the text (the colour of the arrow) and one from the links (the colour of its sender). The arrows that stay bright are the conflicts where both topics are the same.</p>' +
         '<p>This happens for <span class="num">' + pct(G.same.agreement) + '</span> of the conflicts, compared to ' + pct(G.same['agreement by chance']) + ' when we shuffle the topics (p = ' + G.same['p-value'].toFixed(3) + '). Gender conflicts start in the group of r/mensrights and r/thebluepill, and politics conflicts in the group of r/the_donald. So the text and the links find mostly the same classes, and the topics of the conflicts are part of the structure of Reddit.</p>',
       mode: 'groups', camera: linkCam, base: { dots: 0.2 },
-      pairs: (p) => (p.conflict ? (matches(p) ? [topicOf(p.topic), 0.9] : [C.neutral, 0.18]) : false),
-      overlay(a) { sameColour(a * 0.8); } });
+      pairs: (p) => (p.conflict ? (matches(p) ? false : [C.neutral, 0.16]) : false),
+      overlay(a) {
+        sameColour(a * 0.30);
+        D.topics.names.forEach((_, t) => {
+          const list = PAIRS.filter((p) => p.conflict && p.topic === t && matches(p)).map((p) => [p.a, p.b]);
+          if (list.length) arrows(list, TOPIC_COLORS[t], 0.82 * a, 1.35, { head: 4.5 });
+        });
+        drawLinkTopicLabels(a);
+        drawLegend(linkCanvasLegend, a);
+      } });
     const fanOf = (i) => G.fans[NAME[i]].filter(([j]) => j !== i);
     const nmfTopic = range(G.names.length).map((g) => { const n = G.names[g]; return n === 'Politics' ? 1 : n === 'Gaming' ? 2 : n === 'Relationships and gender' ? 0 : -1; });
     const pie = (i, rr, a) => {
@@ -822,6 +915,8 @@
           ctx.globalAlpha = a; ctx.font = '500 12.5px ' + MONO; ctx.fillStyle = C.ink; ctx.textAlign = k ? 'left' : 'right'; ctx.textBaseline = 'middle';
           halo('r/' + NAME[i], SX[i] + (k ? 24 : -24), SY[i] + (k ? -8 : 8));
         });
+        drawLinkTopicLabels(a * 0.65);
+        drawLegend(linkCanvasLegend, a);
       } });
 
     S({ id: 'words',
@@ -829,9 +924,10 @@
         '<p>Back on the map of shared users, calm pairs (blue) also send each other negative links sometimes. To see if the negativity of conflicts (red) is different, we compared the words of their negative posts, with a log-odds ratio and a prior so that rare words do not dominate.</p>' +
         '<div class="words"><div><span class="head hot">typical of conflicts</span>' + wordRows(s.words.conflict.slice(0, 8), s.words.conflict_z, 'hot') + '</div><div><span class="head calm">typical of calm pairs</span>' + wordRows(s.words.calm.slice(0, 8), s.words.calm_z, 'calm') + '</div></div>' +
         '<p>Calm pairs mostly complain about games and sport, while conflicts are about who people are.</p>',
-      camera: mapAll, base: { dots: 0.8, regions: 0.45 }, pairs: confCalm });
+      camera: mapAll, base: { dots: 0.8, regions: 0.45 }, pairs: confCalm,
+      overlay(a) { drawLegend([{ kind: 'line', color: C.hot, label: 'conflict' }, { kind: 'line', color: C.calm, label: 'calm pair' }], a); } });
 
-    const exC = PAIRS.find((p) => p.conflict && NAME[p.a] === 'enoughlibertarianspam' && NAME[p.b] === 'news');
+    const exC = PAIRS.find((p) => p.conflict && NAME[p.a] === 'enoughlibertarianspam' && NAME[p.b] === 'worldnews');
     const exM = PAIRS.find((p) => !p.conflict && NAME[p.a] === 'enoughlibertarianspam' && NAME[p.b] === 'liberal');
     const tag = (p, color, a) => {
       const x = (SX[p.a] + SX[p.b]) / 2, y = (SY[p.a] + SY[p.b]) / 2;
@@ -850,7 +946,7 @@
       } });
     S({ id: 'rq1a-2',
       html: '<p>Now every pair leaves the map and moves to its social similarity, conflicts on top and calm pairs below. Conflicts have an average similarity of <span class="num hot">' + dec(sim.social.conflict) + '</span>, compared to ' + dec(sim.social.calm) + ' for calm pairs. Their writing style is also less alike (' + dec(sim.style.conflict) + ' compared to ' + dec(sim.style.calm) + ').</p>',
-      camera: mapAll, layout: SIM, base: { dots: 0.1 }, pairs: (p) => (p.conflict ? [C.hot, 0.85] : [C.calm, 0.6]) });
+      camera: mapAll, layout: SIM, base: { dots: 0.1 }, pairs: (p) => (p.conflict ? [C.hot, 0.88] : [C.calm, 0.22]) });
 
     const hasConf = new Set(PAIRS.filter((p) => p.conflict).map((p) => p.a)), hasCalm = new Set(PAIRS.filter((p) => !p.conflict).map((p) => p.a));
     const sameSender = (p) => hasConf.has(p.a) && hasCalm.has(p.a) && p.social !== null;
@@ -859,24 +955,27 @@
     const withinMeans = [[mean(within.filter((p) => p.conflict).map((p) => p.social)), 0, 'same senders'], [mean(within.filter((p) => !p.conflict).map((p) => p.social)), 1, 'same senders']];
     const social4 = sim.models.filter((m) => m.measure === 'social')[3];
     const cElsLib = confOf('enoughlibertarianspam', 'libertarian');
-    const cElsNews = confOf('enoughlibertarianspam', 'news');
-    const cLibNews = confOf('libertarian', 'news');
+    const cElsWn = confOf('enoughlibertarianspam', 'worldnews');
     const cElsTd = confOf('enoughlibertarianspam', 'the_donald');
     const elsIdx = IDX.enoughlibertarianspam, libIdx = IDX.libertarian;
     const pElsLibSim = PAIRS.find((p) => p.conflict && p.a === elsIdx && p.b === libIdx);
     S({ id: 'rq1a-3',
       html: '<p>However, most conflicts come from a few senders that are far from almost everybody. To compare like with like, we keep only the ' + nSenders + ' senders that have both conflicts and calm pairs, so that each sender is compared with itself.</p>' +
-        '<p>For these senders, the gap almost disappears (' + dec(withinMeans[0][0]) + ' compared to ' + dec(withinMeans[1][0]) + '). Take ' + r(elsIdx) + ': it has 14 conflicts and 4 calm pairs (avg similarity 0.48), and its rival ' + r(libIdx) + ' is actually closer (' + dec(cElsLib.social) + ') ' + readPost() + '. In a regression with one effect per sender' + fn(4) + ', the gap is no longer different from zero (' + social4.estimate.toFixed(2) + ', CI ' + social4.low.toFixed(2) + ' to ' + social4.high.toFixed(2) + ').</p>' +
+        '<p>For these senders, the gap shrinks sharply (' + dec(withinMeans[0][0]) + ' compared to ' + dec(withinMeans[1][0]) + '). Take ' + r(elsIdx) + ': it has ' + N[elsIdx].out + ' conflicts and 3 calm pairs (avg similarity 0.62), with its main rival ' + r(libIdx) + ' right alongside (' + dec(cElsLib.social) + ') ' + readPost() + '. In a regression with one effect per sender' + fn(4) + ', the social gap drops to ' + social4.estimate.toFixed(2) + ' (CI ' + social4.low.toFixed(2) + ' to ' + social4.high.toFixed(2) + '), and the writing-style gap disappears.</p>' +
         '<p>This is Simpson\'s paradox: rivals are more distant overall mostly because of which communities start conflicts.</p>',
       stagePost: () => ({
-        html: clipCard({ a: 'enoughlibertarianspam', b: 'libertarian', head: 'Within-sender example', closeable: true, flair: 'Close rival', tone: 'flag', metric: dec(cElsLib.social), metricLbl: 'sim', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: 'closer than its calm pairs (0.48 avg)' }),
+        html: clipCard({ a: 'enoughlibertarianspam', b: 'libertarian', head: 'Within-sender example', closeable: true, flair: 'Close rival', tone: 'flag', metric: dec(cElsLib.social), metricLbl: 'sim', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: cElsLib.k + ' of ' + cElsLib.n + ' links hostile · 3 calm pairs (0.62 avg)' }),
       }),
       camera: mapAll, layout: SIM, base: { dots: 0.1 }, means: () => withinMeans,
-      pairs: (p) => (sameSender(p) ? [p.conflict ? C.hot : C.calm, 0.95] : [C.neutral, 0.12]),
+      pairs: (p) => (sameSender(p) ? [p.conflict ? C.hot : C.calm, p.conflict ? 0.92 : 0.55] : [C.neutral, 0.08]),
       overlay(a) {
         if (!pElsLibSim) return;
         const pos = SIM.pos(pElsLibSim, SIM.box());
-        if (pos) withAlpha(a, () => { ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pos[0], pos[1], 6.5, 0, 6.2832); ctx.stroke(); dotAt(pos[0], pos[1], 3.5, C.hot, a); });
+        if (pos) withAlpha(a, () => {
+          ctx.strokeStyle = C.night; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(pos[0], pos[1], 6.5, 0, 6.2832); ctx.stroke();
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pos[0], pos[1], 6.5, 0, 6.2832); ctx.stroke();
+          dotAt(pos[0], pos[1], 3.5, C.hot, a);
+        });
       } });
 
     S({ id: 'rq1b-0',
@@ -884,8 +983,13 @@
         '<p>Back on the map, we apply the same rule to whole communities, using all the links they send. <span class="num hot">' + sim.aggressive + '</span> communities are <span class="hot">aggressive</span> (red dots), which means that they are clearly more negative than usual with everybody.</p>' +
         '<p>Aggressive communities start most conflicts, since ' + sim.aggressive_conflict_senders + ' of the ' + sim.conflict_senders + ' senders are aggressive. The red arrows are their conflicts, and the few grey ones come from the other senders.</p>',
       camera: mapAll, base: { dots: 0.5, regions: 0.35 },
-      pairs: (p) => (p.conflict ? (isAgg[p.a] ? [C.hot, 0.7] : [C.ink2, 0.7]) : false),
-      overlay(a) { dots(aggressive, C.hot, a); } });
+      pairs: (p) => (p.conflict ? (isAgg[p.a] ? [C.hot, 0.78] : [C.ink2, 0.82]) : false),
+      overlay(a) {
+        ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = C.hot; ctx.strokeStyle = C.night; ctx.lineWidth = 1.1;
+        for (const i of aggressive) { ctx.beginPath(); ctx.arc(SX[i], SY[i], nodeR(i) + 0.5, 0, 6.2832); ctx.fill(); ctx.stroke(); }
+        ctx.restore();
+        drawLegend([{ color: C.hot, label: 'aggressive sender' }, { kind: 'line', color: C.ink2, label: 'other conflict sender' }], a);
+      } });
 
     const perSender = {}; CONF.forEach((c) => (perSender[c.a] = (perSender[c.a] || 0) + 1));
     const senderList = Object.keys(perSender).map(Number).sort((x, y) => perSender[y] - perSender[x]);
@@ -916,20 +1020,21 @@
     const targetSet = new Set(CONF.map((c) => c.b)), senderSet = new Set(senderList);
     S({ id: 'rq1b-up',
       html: '<p>Where are senders and targets in the network? The size of each dot is now its PageRank, which is high for a subreddit that receives links from many important subreddits. Senders shrink and targets grow.</p>' +
-        '<p>The median sender (red) is at the ' + ordinal(Math.round(100 * CT.conflicts['PageRank percentile, sender'])) + ' percentile of PageRank, and its target (dark) at the ' + ordinal(Math.round(100 * CT.conflicts['PageRank percentile, target'])) + '. In <span class="num hot">' + pct(CT.conflicts['target more central than sender']) + '</span> of conflicts the target is more central than the sender, compared to ' + pct(CT['calm pairs']['target more central than sender']) + ' of calm pairs (p < 0.0001). Conflicts punch up — like ' + r(elsIdx) + ' (37th pct) attacking ' + r(libIdx) + ' (91st) and ' + r(IDX.news) + ' (100th) ' + readPost() + '.</p>',
+        '<p>The median sender (red) is at the ' + ordinal(Math.round(100 * CT.conflicts['PageRank percentile, sender'])) + ' percentile of PageRank, and its target (dark) at the ' + ordinal(Math.round(100 * CT.conflicts['PageRank percentile, target'])) + '. In <span class="num hot">' + pct(CT.conflicts['target more central than sender']) + '</span> of conflicts the target is more central than the sender, compared to ' + pct(CT['calm pairs']['target more central than sender']) + ' of calm pairs (p < 0.0001). Conflicts punch up — like ' + r(elsIdx) + ' (37th pct) attacking ' + r(libIdx) + ' (91st) and ' + r(IDX.worldnews) + ' (100th) ' + readPost() + '.</p>',
       stagePost: () => ({
-        html: clipCard({ a: 'enoughlibertarianspam', b: 'news', head: 'Punching up example', closeable: true, flair: 'Small → Hub', metric: '37→100', metricLbl: 'PR pct', title: titleOf('enoughlibertarianspam', 'news', 1), meta: cElsNews.k + ' of ' + cElsNews.n + ' links negative (' + pct(cElsNews.k / cElsNews.n) + ')' }),
+        html: clipCard({ a: 'enoughlibertarianspam', b: 'worldnews', head: 'Punching up example', closeable: true, flair: 'Small → Hub', metric: '37→100', metricLbl: 'PR pct', title: titleOf('enoughlibertarianspam', 'worldnews', 0), meta: cElsWn.k + ' of ' + cElsWn.n + ' links hostile (' + pct(cElsWn.k / cElsWn.n) + ')' }),
       }),
-      camera: mapAll, base: { dots: 0 }, pairs: (p) => (p.conflict ? [C.hot, 0.45] : false),
+      camera: mapAll, base: { dots: 0 }, pairs: (p) => (p.conflict ? [C.hot, 0.20] : false),
       overlay(a) {
-        dots(range(NN).filter((i) => !targetSet.has(i) && !senderSet.has(i)), C.ink2, a * 0.25, 0.6);
-        ctx.fillStyle = C.ink; ctx.globalAlpha = a * 0.9; ctx.beginPath();
-        targetSet.forEach((i) => { if (senderSet.has(i)) return; const rr = prSize(i); ctx.moveTo(SX[i] + rr, SY[i]); ctx.arc(SX[i], SY[i], rr, 0, 6.2832); });
-        ctx.fill();
-        ctx.fillStyle = C.hot; ctx.globalAlpha = a; ctx.beginPath();
-        senderList.forEach((i) => { const rr = prSize(i) + 1; ctx.moveTo(SX[i] + rr, SY[i]); ctx.arc(SX[i], SY[i], rr, 0, 6.2832); });
-        ctx.fill();
+        dots(range(NN).filter((i) => !targetSet.has(i) && !senderSet.has(i)), C.neutral, a * 0.25, 0.6);
+        ctx.save(); ctx.strokeStyle = C.night; ctx.lineWidth = 1.25;
+        ctx.fillStyle = '#1e293b'; ctx.globalAlpha = a * 0.78;
+        targetSet.forEach((i) => { if (senderSet.has(i)) return; const rr = prSize(i); ctx.beginPath(); ctx.arc(SX[i], SY[i], rr, 0, 6.2832); ctx.fill(); ctx.stroke(); });
+        ctx.fillStyle = C.hot; ctx.globalAlpha = a * 0.95;
+        senderList.forEach((i) => { const rr = prSize(i) + 1; ctx.beginPath(); ctx.arc(SX[i], SY[i], rr, 0, 6.2832); ctx.fill(); ctx.stroke(); });
+        ctx.restore();
         ['askreddit', 'news', 'worldnews', 'politics', 'enoughlibertarianspam', 'libertarian'].forEach((n) => IDX[n] !== undefined && label(IDX[n], n === 'enoughlibertarianspam' ? 'sender (37th pct)' : n === 'libertarian' ? 'target (91st pct)' : null, n === 'enoughlibertarianspam' || n === 'libertarian'));
+        drawLegend([{ color: C.hot, label: 'conflict sender' }, { color: C.ink, label: 'target hub' }, { color: C.muted, label: 'dot size = PageRank' }], a);
       } });
 
     const g = sim.groups;
@@ -938,16 +1043,17 @@
       randomGroup = range(aggressive.length).map(() => pool[Math.floor(Math.random() * pool.length)]);
     };
     S({ id: 'rq1b-1',
-      html: '<p>The aggressive communities also sit close to each other on the map, so they share users. We compared them with random groups of communities that are as active (the white circles, which change every second).</p>' +
+      html: '<p>The aggressive communities also sit close to each other on the map, so they share users. We compared them with random groups of communities that are as active (the dark rings, which change every second).</p>' +
         '<p>The aggressive communities that never link to each other have a social similarity of <span class="num hot">' + dec(g.aggressive.social.observed) + '</span>, while random groups are at ' + dec(sim.aggressive_social_random) + '. Their style is also more alike than in random groups (' + dec(g.aggressive.style.observed) + '). So the attackers look like one group of communities, even when they are not linked. This is homophily, but our data cannot tell whether they became aggressive because they share users, or share users because they are aggressive.</p>',
       camera: mapAll, base: { dots: 0.4, regions: 0.35 }, pairs: () => false,
       enter() { drawRandom(); this.next = performance.now() + 1100; },
       tick() { const now = performance.now(); if (now > this.next) { drawRandom(); this.next = now + 1100; return true; } return false; },
       overlay(a) {
         dots(aggressive, C.hot, a);
-        ctx.globalAlpha = a * 0.8; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.beginPath();
-        for (const i of randomGroup) { const rr = nodeR(i) + 2; ctx.moveTo(SX[i] + rr, SY[i]); ctx.arc(SX[i], SY[i], rr, 0, 6.2832); }
+        ctx.globalAlpha = a * 0.85; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4; ctx.beginPath();
+        for (const i of randomGroup) { const rr = nodeR(i) + 2.5; ctx.moveTo(SX[i] + rr, SY[i]); ctx.arc(SX[i], SY[i], rr, 0, 6.2832); }
         ctx.stroke();
+        drawLegend([{ color: C.hot, label: 'aggressive community' }, { kind: 'ring', color: C.ink, label: 'random matched group' }], a);
       } });
 
     S({ id: 'pair',
@@ -967,14 +1073,15 @@
 
     const answered = PAIRS.filter((p) => p.conflict && p.back_n > 0);
     S({ id: 'answers',
-      html: '<p>Is this common? In ' + ans.conflict.linked_back + ' of the ' + fmt(s.conflicts) + ' conflicts, the target linked back at least once. The arrows now point from each target back to its attacker, in light red when the answer contains a negative link.</p>' +
-        '<div class="bars"><span class="head">Targets that sent a negative link back</span>' + bar('conflicts', ans.conflict.negative, 0.6, 'hot', pct(ans.conflict.negative)) + bar('expected', ans.conflict.expected, 0.6, '', pct(ans.conflict.expected)) +
+      html: '<p>Is this common? In ' + ans.conflict.linked_back + ' of the ' + fmt(s.conflicts) + ' conflicts, the target linked back at least once. The arrows now point from each target back to its attacker, in crimson when the reply contains a hostile link and blue when it stays calm.</p>' +
+        '<div class="bars"><span class="head">Targets that sent a hostile link back</span>' + bar('conflicts', ans.conflict.negative, 0.6, 'hot', pct(ans.conflict.negative)) + bar('expected', ans.conflict.expected, 0.6, '', pct(ans.conflict.expected)) +
         bar('calm pairs', ans.calm.negative, 0.6, 'calm', pct(ans.calm.negative)) + bar('expected', ans.calm.expected, 0.6, '', pct(ans.calm.expected)) + '</div>' +
-        '<p>"Expected" is what each target usually sends to everybody. Targets in conflicts answer more negatively than usual, while targets in calm pairs do not. In a regression that takes into account the usual negativity of each target' + fn(5) + ', the odds of a negative answer are <span class="num hot">' + ans.odds_ratio.toFixed(1) + '</span> times higher in a conflict than in a calm pair.</p>',
+        '<p>"Expected" is what each target usually sends to everybody. Targets in conflicts answer more hostilely than usual, while targets in calm pairs do not. In a regression that takes into account the usual hostility of each target' + fn(5) + ', the odds of a hostile answer are <span class="num hot">' + ans.odds_ratio.toFixed(1) + '</span> times higher in a conflict than in a calm pair.</p>',
       camera: mapAll, base: { dots: 0.5 }, pairs: (p) => (p.conflict ? null : false),
       overlay(a) {
-        arrows(answered.filter((p) => !p.back_k).map((p) => [p.b, p.a]), C.calm, 0.7 * a, 1.1, { head: 4 });
-        arrows(answered.filter((p) => p.back_k).map((p) => [p.b, p.a]), C.hot2, 0.95 * a, 1.3, { head: 5 });
+        arrows(answered.filter((p) => !p.back_k).map((p) => [p.b, p.a]), C.calm, 0.45 * a, 1.0, { head: 4 });
+        arrows(answered.filter((p) => p.back_k).map((p) => [p.b, p.a]), C.hot2, 0.96 * a, 1.65, { head: 5.5 });
+        drawLegend([{ kind: 'line', color: C.hot2, label: 'hostile reply' }, { kind: 'line', color: C.calm, label: 'calm reply' }], a);
       } });
 
     const pElsLib = PAIRS.find((p) => p.conflict && p.a === elsIdx && p.b === libIdx);
@@ -988,6 +1095,7 @@
       pairs: (p) => (lagSlot && lagSlot[p.i] ? [p.lag <= 30 ? C.flag : C.hot2, 0.95] : false),
       enter() { LAG.box(); },
       overlay(a) {
+        drawLegend([{ color: C.flag, label: 'reply ≤ 30 days' }, { color: C.hot2, label: 'reply > 30 days' }, { kind: 'line', color: C.ink, dash: [4, 3], label: 'median' }], a);
         if (!pElsLib || !lagSlot || !lagSlot[pElsLib.i]) return;
         const pos = LAG.pos(pElsLib, LAG.box());
         if (!pos) return;
@@ -1000,7 +1108,7 @@
     const last = lastScene(), P = ans.persistence;
     const lastText = [
       '<p>Do conflicts last? We go back to the plane, but this time we only use the links from 2014 and 2015. Each dot is a pair that we could classify both before and after 2016, red for conflicts and blue for calm pairs.</p>',
-      '<p>Now scroll, and every pair moves to its place in 2016 and 2017. Most red dots stay above the line — including ' + r(elsIdx) + ' → ' + r(libIdx) + ' (circled, 33/127 → 23/86). <span class="num hot">' + P.conflict_conflict + ' of the ' + (P.conflict_conflict + P.conflict_calm) + '</span> conflicts are still conflicts two years later, and only ' + P.calm_conflict + ' of ' + (P.calm_calm + P.calm_conflict) + ' calm pairs became one (amber).</p>' +
+      '<p>Now scroll, and every pair moves to its place in 2016 and 2017. Most red dots stay above the line — including ' + r(elsIdx) + ' → ' + r(libIdx) + ' (circled, 33/127 → 21/86). <span class="num hot">' + P.conflict_conflict + ' of the ' + (P.conflict_conflict + P.conflict_calm) + '</span> conflicts are still conflicts two years later, and only ' + P.calm_conflict + ' of ' + (P.calm_calm + P.calm_conflict) + ' calm pairs became one (amber).</p>' +
         '<p>So the answer to RQ2 is that targets fight back a little and slowly, and that most conflicts are long relations between two communities that last for years.</p>'];
     lastText.forEach((html, beat) => S({ id: 'last-' + beat, html, scene: last, beat,
       overlay: (a) => last.draw(last.t, a), camera: mapAll, layout: PLANE, curve: () => 0, base: { dots: 0.1 }, pairs: () => false }));
@@ -1024,22 +1132,24 @@
         '<p>Our third question looks at groups of three communities. On the map, blue lines are friends (calm pairs) and red arrows are enemies (conflicts). Balance theory (Heider, 1946) says that the relations in a triangle should fit together.</p>' +
         '<div class="icons">' + [[0, 'all friends'], [1, 'a friend of a friend is an enemy'], [2, 'the enemy of my enemy is a friend'], [3, 'three enemies']].map(([k, t]) => '<span>' + iconSvg(k) + t + '</span>').join('') + '</div>' +
         '<p>The theory expects few triangles where a friend of a friend is an enemy, and many where the enemy of my enemy is a friend. A weaker version (Davis, 1967) only asks for the first, and allows three enemies.</p>',
-      camera: mapAll, base: { dots: 0.5 }, pairs: confCalm });
+      camera: mapAll, base: { dots: 0.5 }, pairs: confCalm,
+      overlay(a) { drawLegend([{ kind: 'line', color: C.hot, label: 'enemies (conflict)' }, { kind: 'line', color: C.calm, label: 'friends (calm pair)' }], a); } });
 
     S({ id: 'balance',
-      html: '<p>Each triangle of the map now flies to its kind. We compare the counts with random networks that keep how much each community attacks and is attacked (white lines).</p>' +
+      html: '<p>Each triangle of the map now flies to its kind. We compare the counts with random networks that keep how much each community attacks and is attacked (dark vertical lines).</p>' +
         '<p>A friend of a friend is rarely an enemy. We see <span class="num">' + B.observed[1] + '</span> such triangles, compared to ' + Math.round(B.strict[1]) + ' in the random networks. However, the enemy of an enemy is not more often a friend (' + B.observed[2] + ' compared to ' + Math.round(B.strict[2]) + '), and three enemies are as common as in random networks.</p>' +
         '<p>So only the first half of the theory holds, which is called weak balance.</p>',
       duration: 2800, camera: mapAll, base: { dots: 0.15 }, pairs: () => null,
       overlay: units({
         padL: 168, padB: 10,
-        items: () => signedTriangles().sort((x, y) => x.kind - y.kind).map((t) => ({ from: t.nodes, kind: t.kind, color: [C.calm, C.flag, C.calm, C.hot][t.kind], alpha: t.kind === 0 ? 0.6 : 1 })),
+        items: () => signedTriangles().sort((x, y) => x.kind - y.kind).map((t) => ({ from: t.nodes, kind: t.kind, color: [C.calm, C.flag, C.calm, C.hot][t.kind], alpha: t.kind === 0 ? 0.65 : 1 })),
         layout(b, items) {
-          const bandH = (b.B - b.T) / 4, rows = 8, rightReserve = 132, w = Math.max(120, b.R - b.L - rightReserve);
-          const cell = Math.min(w / Math.ceil(B.observed[0] / rows), bandH * 0.56 / rows);
+          const bandH = (b.B - b.T) / 4, rows = 14, rightReserve = 136, w = Math.max(120, b.R - b.L - rightReserve);
+          const maxCount = Math.max(B.observed[0], B.strict[0]);
+          const cell = Math.min(w / Math.ceil(maxCount / rows), bandH * 0.68 / rows);
           b.bandH = bandH; b.cell = cell; b.rows = rows; b.rightReserve = rightReserve;
           const seen = [0, 0, 0, 0];
-          items.forEach((it) => { const k = seen[it.kind]++; it.x = b.L + (Math.floor(k / rows) + 0.5) * cell; it.y = b.T + it.kind * bandH + (bandH - rows * cell) / 2 + (k % rows + 0.5) * cell; it.r = Math.max(1, cell * 0.4); });
+          items.forEach((it) => { const k = seen[it.kind]++; it.x = b.L + (Math.floor(k / rows) + 0.5) * cell; it.y = b.T + it.kind * bandH + (bandH - rows * cell) / 2 + (k % rows + 0.5) * cell; it.r = Math.max(1.1, cell * 0.42); });
         },
         axes(b) {
           const shortNames = ['All friends', 'Friend of friend = enemy', 'Enemy of enemy = friend', 'Three enemies'];
@@ -1049,8 +1159,9 @@
             ctext(shortNames[k] || name, b.L - 134, y, { size: 11.5, color: k === 1 ? C.flag : C.ink2, weight: k === 1 ? 600 : '' });
             const xe = b.L + Math.ceil(B.strict[k] / b.rows) * b.cell, xo = b.L + Math.ceil(B.observed[k] / b.rows) * b.cell;
             cline(xe, top, xe, bottom, C.ink, 2);
-            ctext(fmt(B.observed[k]) + ' / ' + fmt(B.strict[k]) + ' exp.', Math.min(Math.max(xo, xe) + 8, b.R - 110), y, { color: C.ink, size: 11.5, weight: 600 });
+            ctext(fmt(B.observed[k]) + ' / ' + fmt(B.strict[k]) + ' exp.', Math.min(Math.max(xo, xe) + 8, b.R - 122), y, { color: C.ink, size: 11.5, weight: 600 });
           });
+          drawLegend([{ kind: 'line', color: C.ink, label: 'expected under null' }], 1);
         } }) });
 
     const tri = ['shiteuropeanssay', 'shitamericanssay', 'todayilearned'].map((n) => IDX[n]);
@@ -1059,48 +1170,47 @@
     S({ id: 'enemies',
       html: '<h2>Do communities attack the same targets?</h2>' +
         '<p>Next, we keep only the conflicts and look for triangles where every pair is in conflict. There are <span class="num hot">' + s.conflict_triangles + '</span> of them (filled in red), compared to ' + Math.round(s.configuration_mean) + ' in random networks where every community keeps its number of conflicts.</p>' +
-        '<p>However, these triangles are not three-way wars. Usually two rivals attack the same giant hub — just like ' + r(elsIdx) + ' and ' + r(libIdx) + ' both attacking ' + r(IDX.news) + ' ' + readPost() + '. Only ' + threeWay.length + ' triangles have all three communities attacking (amber), all involving r/gamerghazi and r/kotakuinaction.</p>',
+        '<p>However, these triangles are not three-way wars. Usually two rivals attack the same giant hub — just like ' + r(elsIdx) + ' and ' + r(IDX.the_donald) + ' both attacking ' + r(IDX.worldnews) + ' ' + readPost() + '. Only ' + threeWay.length + ' triangles have all three communities attacking (amber), all involving r/gamerghazi and r/kotakuinaction.</p>',
       stagePost: () => ({
-        html: clipCard({ a: 'libertarian', b: 'news', head: 'Shared-target triangle', closeable: true, flair: 'Triangle leg', metric: pct(cLibNews.k / cLibNews.n), metricLbl: 'neg', title: titleOf('libertarian', 'news', 1), meta: 'closes triangle [r/enoughlibertarianspam, r/libertarian, r/news]' }),
+        html: clipCard({ a: 'enoughlibertarianspam', b: 'worldnews', head: 'Shared-target triangle', closeable: true, flair: 'Triangle leg', metric: pct(cElsWn.k / cElsWn.n), metricLbl: 'hostile', title: titleOf('enoughlibertarianspam', 'worldnews', 0), meta: 'closes triangle [r/enoughlibertarianspam, r/the_donald, r/worldnews]' }),
       }),
       camera: mapAll, base: { dots: 0.5 },
       pairs: (p) => (p.conflict ? (inTriangle.has(p.a * 1e5 + p.b) ? [C.hot, 0.9] : null) : false),
       overlay(a) {
-        fillTriangles(D.triangles.filter((t) => t[3] < 3).map((t) => t.slice(0, 3)), C.hot, 0.12 * a);
-        fillTriangles(threeWay.map((t) => t.slice(0, 3)), C.flag, 0.35 * a);
-        fillTriangles([[elsIdx, libIdx, IDX.news]], C.hot, 0.35 * a);
-        ['enoughlibertarianspam', 'libertarian', 'news', 'gamerghazi', 'kotakuinaction'].forEach((n) => IDX[n] !== undefined && label(IDX[n], null, n === 'enoughlibertarianspam' || n === 'libertarian' || n === 'news'));
+        fillTriangles(D.triangles.filter((t) => t[3] < 3).map((t) => t.slice(0, 3)), C.hot, 0.09 * a, 0.42 * a, 0.85);
+        fillTriangles(threeWay.map((t) => t.slice(0, 3)), C.flag, 0.55 * a, 0.95 * a, 2.0, '#a16207');
+        fillTriangles([[elsIdx, IDX.the_donald, IDX.worldnews]], C.hot, 0.22 * a, 0.95 * a, 2.0, C.ink);
+        ['enoughlibertarianspam', 'the_donald', 'worldnews', 'gamerghazi', 'kotakuinaction'].forEach((n) => IDX[n] !== undefined && label(IDX[n], null, n === 'enoughlibertarianspam' || n === 'the_donald' || n === 'worldnews'));
+        drawLegend([{ color: C.hot, label: '2-attacker triangle' }, { color: C.flag, label: '3-way war' }], a);
       } });
 
     S({ id: 'enemies-null',
-      html: '<p>The triangles now pile up next to the counts of 500 random networks where every subreddit keeps its number of conflicts (grey). Only ' + Math.max(0, Math.round(s.configuration_p * 501 - 1)) + ' of them have as many triangles as the real one.</p>' +
-        '<p>However, Reddit is a social network with many triangles, and these random networks let conflicts appear between subreddits that never link to each other. So we also draw random networks where conflicts can only move between subreddits that link to each other (dark outline)' + fn(6) + '. They keep the hubs and the triangles of Reddit, and they give ' + SN.linked_mean + ' triangles on average and never more than ' + SN.linked_max + ' (p = ' + SN.linked_p.toFixed(3) + ').</p>' +
-        '<p>So communities do share enemies, and this is not only because Reddit is a social network. The shared enemy is usually a large subreddit.</p>',
+      html: '<p>The ' + s.conflict_triangles + ' conflict triangles now pile up next to the counts of 500 random networks where every subreddit keeps its number of conflicts (grey bars, average ' + s.configuration_mean.toFixed(1) + '). Only ' + Math.max(0, Math.round(s.configuration_p * 501 - 1)) + ' of 500 random networks have as many triangles as the real one (p = ' + s.configuration_p.toFixed(3) + ')' + fn(6) + '.</p>' +
+        '<p>So communities do share enemies far more often than chance — and the shared enemy is usually a large subreddit.</p>',
       duration: 2400, camera: mapAll, base: { dots: 0.15 }, pairs: () => null,
       overlay: units({
         padL: 10, padB: 40,
         items: () => D.triangles.map((t) => ({ from: t.slice(0, 3), color: t[3] === 3 ? C.flag : C.hot })),
         layout(b, items) {
-          const hist = s.random_triangles, lo = 35, hi = 112;
+          const hist = s.random_triangles;
+          const lo = Math.floor(Math.min(hist.edges[0], s.conflict_triangles) / 10) * 10 - 5;
+          const hi = Math.ceil(Math.max(hist.edges[hist.edges.length - 1], s.conflict_triangles) / 10) * 10 + 5;
+          b.lo = lo; b.hi = hi;
           b.X = (v) => b.L + (b.R - b.L) * (v - lo) / (hi - lo);
-          const per = 3, cell = Math.min(10, (b.B - b.T - 30) / Math.ceil(items.length / per));
+          const per = 3, cell = Math.min(10, (b.B - b.T - 36) / Math.ceil(items.length / per));
           const x0 = b.X(s.conflict_triangles);
           items.forEach((it, k) => { it.x = x0 + ((k % per) - 1) * cell; it.y = b.B - (Math.floor(k / per) + 0.5) * cell; it.r = cell * 0.4; });
           b.hist = hist; b.maxCount = Math.max.apply(null, hist.counts); b.cell = cell;
         },
         axes(b) {
-          const h = b.hist, hmax = (b.B - b.T) * 0.45;
+          const h = b.hist, hmax = (b.B - b.T) * 0.48;
           ctx.fillStyle = C.neutral;
-          h.counts.forEach((c, k) => { const x1 = b.X(h.edges[k]), x2 = b.X(h.edges[k + 1]), hh = hmax * c / b.maxCount; ctx.fillRect(x1 + 0.5, b.B - hh, Math.max(0.5, x2 - x1 - 1), hh); });
+          h.counts.forEach((c, k) => { const x1 = b.X(h.edges[k]), x2 = b.X(h.edges[k + 1]), hh = hmax * c / b.maxCount; ctx.fillRect(x1 + 0.5, b.B - hh, Math.max(1, x2 - x1 - 1), hh); });
           cline(b.L, b.B, b.R, b.B, C.neutral);
-          [40, 60, 80, 100].forEach((v) => ctext(String(v), b.X(v), b.B + 14, { align: 'center', color: C.muted, size: 11.5 }));
+          const step = b.hi - b.lo <= 60 ? 10 : 20;
+          for (let v = Math.ceil(b.lo / step) * step; v <= b.hi; v += step) ctext(String(v), b.X(v), b.B + 14, { align: 'center', color: C.muted, size: 11.5 });
           ctext('triangles of conflicts', (b.L + b.R) / 2, b.B + 32, { align: 'center', color: C.muted, size: 11.5 });
-          const L2 = SN.linked, lmax = Math.max.apply(null, L2.counts);
-          ctx.globalAlpha = 1; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath();
-          L2.counts.forEach((c, k) => { const x1 = b.X(L2.edges[k]), x2 = b.X(L2.edges[k + 1]), y = b.B - hmax * c / lmax; if (!k) ctx.moveTo(x1, b.B); ctx.lineTo(x1, y); ctx.lineTo(x2, y); });
-          ctx.lineTo(b.X(L2.edges[L2.edges.length - 1]), b.B); ctx.stroke();
-          ctext('any pair: ' + Math.round(s.configuration_mean) + ' avg', b.L + 6, b.T + 8, { align: 'left', color: C.muted, size: 11.5 });
-          ctext('linked pairs only: ' + SN.linked_mean.toFixed(0) + ' avg', b.L + 6, b.T + 25, { align: 'left', color: C.ink, size: 11.5, weight: 600 });
+          ctext('random networks: ' + s.configuration_mean.toFixed(1) + ' avg', b.L + 6, b.T + 8, { align: 'left', color: C.muted, size: 12, weight: 600 });
           ctext('real network: ' + s.conflict_triangles, b.R - 4, b.T + 8, { align: 'right', color: C.hot, size: 12.5, weight: 700 });
         } }) });
 
@@ -1114,8 +1224,9 @@
         '<div class="bars"><span class="head">How well each kind of information predicts (AUC, 0.5 is chance)</span>' + groups.map(([key, name]) => bar(name, F.auc[key] - 0.5, 0.5, key === 'Everything' ? 'hot' : '', F.auc[key].toFixed(2))).join('') + '</div>',
       camera: mapAll, base: { dots: 0.5 }, pairs: () => false,
       overlay(a) {
-        lines(fpairs.map((p) => [p.a, p.b]), C.neutral, 0.1 * a, 0.6);
-        arrows(topNew.map((p) => [p.a, p.b]), C.flag, 0.95 * a, 1.8, { head: 6 });
+        lines(fpairs.map((p) => [p.a, p.b]), C.neutral, 0.05 * a, 0.5);
+        arrows(topNew.map((p) => [p.a, p.b]), C.flag, 0.98 * a, 2.3, { head: 7.5 });
+        drawLegend([{ kind: 'line', color: C.flag, label: 'top 20 predicted new conflicts' }, { kind: 'line', color: C.neutral, label: 'other active pairs' }], a);
       } });
     const elsTdFc = fpairs.find((p) => p.a === elsIdx && p.b === IDX.the_donald);
     S({ id: 'forecast-1',
@@ -1126,19 +1237,20 @@
       }),
       camera: mapAll, base: { dots: 0.5 }, pairs: () => false,
       overlay(a) {
-        lines(fpairs.map((p) => [p.a, p.b]), C.neutral, 0.1 * a, 0.6);
-        arrows(topNew.filter((p) => !p.y).map((p) => [p.a, p.b]), C.neutral, 0.9 * a, 1.6, { head: 6 });
-        arrows(topNew.filter((p) => p.y).map((p) => [p.a, p.b]), C.hot, a, 2, { head: 7 });
+        lines(fpairs.map((p) => [p.a, p.b]), C.neutral, 0.05 * a, 0.5);
+        arrows(topNew.filter((p) => !p.y).map((p) => [p.a, p.b]), C.neutral, 0.9 * a, 1.8, { head: 6.5 });
+        arrows(topNew.filter((p) => p.y).map((p) => [p.a, p.b]), C.hot, a, 2.3, { head: 7.5 });
         if (elsTdFc) {
-          arrows([[elsTdFc.a, elsTdFc.b]], C.ink, a, 2.6, { head: 8 });
+          arrows([[elsTdFc.a, elsTdFc.b]], C.ink, a, 2.8, { head: 8.5 });
           label(elsTdFc.a, null, true); label(elsTdFc.b, 'predicted (' + dec(elsTdFc.p) + ')', true);
         }
+        drawLegend([{ kind: 'line', color: C.hot, label: 'became conflict' }, { kind: 'line', color: C.neutral, label: 'stayed calm' }, { kind: 'line', color: C.ink, label: 'highlighted example' }], a);
       } });
 
     const fa = O.friends.a, fb = O.friends.b;
     S({ id: 'other',
       html: kicker('Other analyses') + '<h2>Do friends join, and do communities change?</h2>' +
-        '<p>When A starts a conflict with B, the friends of A might join in. We compared each friend with a similar community that was not a friend (propensity-score matching), before and after the first attack (difference-in-differences). The friends of A sent slightly more links to B afterwards (' + fa.links.toFixed(2) + ' more per community), but not more negative ones (' + fa.negative.toFixed(2) + '). So friends do not join the fight. This tests influence, the other side of homophily, and we do not find it.</p>' +
+        '<p>When A starts a conflict with B, the friends of A might join in. We compared each friend with a similar community that was not a friend (propensity-score matching), before and after the first attack (difference-in-differences). The friends of A sent slightly more links to B afterwards (+' + fa.links.toFixed(2) + ' per community) and slightly more hostile links (+' + fa.negative.toFixed(2) + ', 95% CI ' + fa.negative_lo.toFixed(3) + ' to ' + fa.negative_hi.toFixed(3) + '). B\'s friends do not change. So friends follow a conflict and some join in, though the effect is small.</p>' +
         '<p>Both communities also become much more active around the start of a conflict. However, calm pairs show the same jump around their first contact, so most of this increase is just what happens when two communities meet.</p>',
       camera: mapAll, base: { dots: 0.6 }, pairs: confCalm });
 
@@ -1164,11 +1276,15 @@
         '<input class="search" id="search" list="names" placeholder="Find a subreddit, e.g. libertarian" aria-label="Find a subreddit" autocomplete="off"><datalist id="names"></datalist>' +
         '<div class="row"><button class="btn" id="zin" type="button">Zoom in</button><button class="btn" id="zout" type="button">Zoom out</button><button class="btn" id="zfit" type="button">Reset view</button></div>',
       camera: () => (exploreView === 'map' ? mapAll() : wholePlot('temper')),
-      pairs: (p) => (p.conflict ? [C.hot, 0.6] : [C.calm, 0.25]),
-      overlay(a) { dots(aggressive, C.hot, a * 0.9); } });
+      pairs: (p) => (p.conflict ? [C.hot, 0.48] : [C.calm, 0.08]),
+      overlay(a) {
+        dots(aggressive, C.hot, a * 0.9);
+        drawLegend([{ kind: 'line', color: C.hot, label: 'conflict' }, { kind: 'line', color: C.calm, label: 'calm pair' }, { color: C.hot, label: 'aggressive community' }], a);
+      } });
   }
-  let pinnedNode = -1, pinnedIdx = 0, stagePostOpen = false;
-  const isMapInteractive = (s) => !!(s && !s.explore && !s.layout && !s.scene);
+  let pinnedNode = -1, pinnedIdx = 0;
+  const isNodeChart = (s) => !!(s && !s.layout && !s.scene && !['rq1b-tail', 'balance', 'enemies-null'].includes(s.id));
+  const isMapInteractive = (s) => isNodeChart(s) && !s.explore;
   function nodePosts(i) {
     if (i < 0) return [];
     const seen = new Set();
@@ -1180,56 +1296,43 @@
     }).sort((a, b) => b.k - a.k);
   }
   function closeStagePost() {
-    pinnedNode = -1; pinnedIdx = 0; stagePostOpen = false;
+    pinnedNode = -1; pinnedIdx = 0;
     const el = $('#stage-post');
-    const wasOpen = el && !el.hidden;
     if (el) { el.hidden = true; el.innerHTML = ''; }
-    if (wasOpen) resize();
     dirty = true;
   }
   function updateStagePost(s) {
     const el = $('#stage-post');
     if (!el) return;
-    const wasOpen = !el.hidden;
-    if (!s || s.explore) { closeStagePost(); return; }
-    if (pinnedNode >= 0 && isMapInteractive(s)) {
-      const list = nodePosts(pinnedNode);
-      if (list.length) {
-        const idx = ((pinnedIdx % list.length) + list.length) % list.length;
-        pinnedIdx = idx;
-        const c = list[idx];
-        const bp = c.body_post;
-        const postTitle = bp ? bp.title : c.titles[0];
-        const postBody = bp ? bp.body : '';
-        const postDate = bp && bp.date ? day(bp.date) + ' · ' : '';
-        const ctrls = '<span class="sp-ctrls">' +
-          (list.length > 1 ? '<button type="button" class="sp-btn" data-sp-nav="-1" aria-label="Previous conflict">‹</button><span class="sp-count">' + (idx + 1) + '/' + list.length + '</span><button type="button" class="sp-btn" data-sp-nav="1" aria-label="Next conflict">›</button>' : '') +
-          '<button type="button" class="sp-btn" data-sp-close="1" aria-label="Close post">×</button></span>';
-        el.innerHTML = '<div class="r-clip">' +
-          '<div class="r-clip-head"><span>r/' + esc(NAME[pinnedNode]) + '</span>' + ctrls + '</div>' +
-          '<div class="r-clip-body">' +
-            '<div class="r-clip-vote" aria-hidden="true"><span class="r-clip-tri">▲</span><span class="r-clip-score">' + pct(c.k / c.n) + '</span><span class="r-clip-lbl">neg</span><span class="r-clip-tri dn">▼</span></div>' +
-            '<div>' +
-              '<div class="r-clip-route"><span class="r-clip-route-from">Posted in ' + r(c.a) + '</span><span class="r-clip-route-arrow" aria-hidden="true">→</span><span class="r-clip-route-to">linking to ' + r(c.b) + '</span></div>' +
-              '<div class="r-clip-title"><span class="r-clip-flair">' + (c.hl ? pct(c.h / c.hl) + ' hostile' : 'Conflict') + '</span>' + esc(postTitle) + '</div>' +
-              (postBody ? '<div class="r-clip-selftext"><span class="r-clip-selftext-tag">Aa</span>' + esc(postBody) + '</div>' : '') +
-              '<div class="r-clip-meta">' + postDate + c.k + ' of ' + c.n + ' links negative' + (c.hl ? ' · ' + c.h + '/' + c.hl + ' hostile' : '') + (c.back_n ? ' · replied ' + c.back_k + '/' + c.back_n : '') + '</div>' +
-            '</div>' +
-          '</div></div>';
-        el.hidden = false;
-        if (!wasOpen) resize();
-        dirty = true;
-        return;
-      }
-      pinnedNode = -1;
-    }
-    if (stagePostOpen && s.stagePost) {
-      el.innerHTML = s.stagePost().html;
-      el.hidden = false;
-    } else {
+    if (!s || s.explore || !isMapInteractive(s) || pinnedNode < 0) {
       el.hidden = true; el.innerHTML = '';
+      dirty = true;
+      return;
     }
-    if (!el.hidden !== wasOpen) resize();
+    const list = nodePosts(pinnedNode);
+    if (!list.length) { closeStagePost(); return; }
+    const idx = ((pinnedIdx % list.length) + list.length) % list.length;
+    pinnedIdx = idx;
+    const c = list[idx];
+    const bp = c.body_post;
+    const postTitle = bp ? bp.title : c.titles[0];
+    const postBody = bp ? bp.body : '';
+    const postDate = bp && bp.date ? day(bp.date) + ' · ' : '';
+    const ctrls = '<span class="sp-ctrls">' +
+      (list.length > 1 ? '<button type="button" class="sp-btn" data-sp-nav="-1" aria-label="Previous conflict">‹</button><span class="sp-count">' + (idx + 1) + '/' + list.length + '</span><button type="button" class="sp-btn" data-sp-nav="1" aria-label="Next conflict">›</button>' : '') +
+      '<button type="button" class="sp-btn" data-sp-close="1" aria-label="Close post">×</button></span>';
+    el.innerHTML = '<div class="r-clip">' +
+      '<div class="r-clip-head"><span>r/' + esc(NAME[pinnedNode]) + '</span>' + ctrls + '</div>' +
+      '<div class="r-clip-body">' +
+        '<div class="r-clip-vote" aria-hidden="true"><span class="r-clip-tri">▲</span><span class="r-clip-score">' + pct(c.k / c.n) + '</span><span class="r-clip-lbl">hostile</span><span class="r-clip-tri dn">▼</span></div>' +
+        '<div>' +
+          '<div class="r-clip-route"><span class="r-clip-route-from">Posted in ' + r(c.a) + '</span><span class="r-clip-route-arrow" aria-hidden="true">→</span><span class="r-clip-route-to">linking to ' + r(c.b) + '</span></div>' +
+          '<div class="r-clip-title"><span class="r-clip-flair">' + (bp ? (bp.neg ? 'Hostile' : 'Conflict post') : (c.hl ? pct(c.h / c.hl) + ' hostile' : 'Conflict')) + '</span>' + esc(postTitle) + '</div>' +
+          (postBody ? '<div class="r-clip-selftext"><span class="r-clip-selftext-tag">Aa</span>' + esc(postBody) + '</div>' : '') +
+          '<div class="r-clip-meta">' + postDate + c.k + ' of ' + c.n + ' links hostile' + (c.back_n ? ' · replied ' + c.back_k + '/' + c.back_n : '') + '</div>' +
+        '</div>' +
+      '</div></div>';
+    el.hidden = false;
     dirty = true;
   }
   function drawPinnedConflict() {
@@ -1243,7 +1346,7 @@
   function setTopic(t) {
     topicFocus = t;
     document.querySelectorAll('.topic').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.t === t)));
-    if (cur && cur.id === 'topics' && stagePostOpen) updateStagePost(cur);
+    if (cur && cur.id === 'topics') updateStagePost(cur);
     dirty = true;
   }
   function lines(pairs, color, alpha, width) {
@@ -1252,11 +1355,14 @@
     for (const [a, b] of pairs) { ctx.moveTo(SX[a], SY[a]); ctx.lineTo(SX[b], SY[b]); }
     ctx.stroke();
   }
-  function fillTriangles(list, color, alpha) {
+  function fillTriangles(list, color, alpha, strokeAlpha, strokeWidth, strokeColor) {
     if (!list.length || alpha <= 0.004) return;
-    ctx.globalAlpha = Math.min(1, alpha); ctx.fillStyle = color; ctx.beginPath();
+    ctx.beginPath();
     for (const t of list) { ctx.moveTo(SX[t[0]], SY[t[0]]); ctx.lineTo(SX[t[1]], SY[t[1]]); ctx.lineTo(SX[t[2]], SY[t[2]]); ctx.closePath(); }
-    ctx.fill();
+    ctx.globalAlpha = Math.min(1, alpha); ctx.fillStyle = color; ctx.fill();
+    if (strokeAlpha && strokeAlpha > 0.004) {
+      ctx.globalAlpha = Math.min(1, strokeAlpha); ctx.strokeStyle = strokeColor || color; ctx.lineWidth = strokeWidth || 1; ctx.stroke();
+    }
   }
 
   // ---------- multi-exhibit docking, pinned copy & scroll-scrubbing ----------
@@ -1421,6 +1527,7 @@
     ctx.globalAlpha = 1;
   }
   function drawFocus() {
+    if (!isNodeChart(cur)) return;
     const f = focusNode();
     if (f < 0) return;
     arrows(outOf[f].map((c) => [c.a, c.b]), C.hot, 0.95, 1.8, { head: 6 });
@@ -1446,6 +1553,12 @@
       if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
       if (drag.moved) { cam.cx = drag.cx - dx / cam.s; cam.cy = drag.cy - dy / cam.s; camK = 1; tip.hidden = true; dirty = true; return; }
     }
+    if (!isNodeChart(cur)) {
+      if (hover >= 0) { hover = -1; dirty = true; }
+      cv.classList.remove('pointing');
+      tip.hidden = true;
+      return;
+    }
     const i = nearest(mx, my);
     if (i !== hover) { hover = i; dirty = true; }
     cv.classList.toggle('pointing', i >= 0);
@@ -1467,9 +1580,8 @@
     if (i >= 0 && nodePosts(i).length) {
       if (pinnedNode === i) pinnedIdx++;
       else { pinnedNode = i; pinnedIdx = 0; }
-      stagePostOpen = false;
       updateStagePost(cur);
-    } else if (pinnedNode >= 0 || stagePostOpen) {
+    } else if (pinnedNode >= 0) {
       closeStagePost();
     }
   });
@@ -1522,39 +1634,71 @@
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!notesDrawer.hidden) closeNotes();
-      if (pinnedNode >= 0 || stagePostOpen) closeStagePost();
+      if (pinnedNode >= 0) closeStagePost();
     }
   });
 
-  // ---------- opening real-post hook (Chapter 1) ----------
-  function renderHookExample() {
-    const c = confOf('enoughlibertarianspam', 'libertarian');
-    const ia = IDX.enoughlibertarianspam, ib = IDX.libertarian;
-    const bp = c && c.body_post ? c.body_post : null;
-    const hookTitle = bp ? bp.title : titleOf('enoughlibertarianspam', 'libertarian', 0);
-    const hookBody = bp ? bp.body : '';
-    const hookDate = bp && bp.date ? day(bp.date) : '2014–2017';
+  // ---------- curated editorial SNAP examples (prose transitions only, never on charts) ----------
+  function archiveRow(o, rank) {
+    const ia = IDX[o.a], ib = IDX[o.b];
+    const cls = o.tone === 'calm' ? ' is-calm' : o.tone === 'flag' ? ' is-flag' : '';
+    const arrowUp = o.tone === 'calm' ? '' : ' is-hot';
+    const arrowDn = o.tone === 'calm' ? ' is-calm' : '';
+    return '<li class="rl-item">' +
+      '<span class="rl-rank">' + rank + '</span>' +
+      '<div class="rl-vote" aria-hidden="true">' +
+        '<span class="rl-arrow' + arrowUp + '">▲</span>' +
+        '<span class="rl-score' + cls + '">' + esc(o.metric) + '</span>' +
+        '<span class="rl-score-lbl">' + esc(o.lbl) + '</span>' +
+        '<span class="rl-arrow' + arrowDn + '">▼</span>' +
+      '</div>' +
+      '<div class="rl-main">' +
+        '<div class="rl-route"><span class="rl-route-from">Posted in ' + r(ia) + '</span><span class="rl-route-arrow" aria-hidden="true">→</span><span class="rl-route-to">linking to ' + r(ib) + '</span></div>' +
+        '<div class="rl-title-row"><span class="rl-flair' + cls + '">' + esc(o.flair) + '</span><span class="rl-title">' + esc(o.title) + '</span></div>' +
+        (o.body ? '<div class="r-clip-selftext"><span class="r-clip-selftext-tag">Aa</span>' + esc(o.body) + '</div>' : '') +
+        '<div class="rl-tagline">' + esc(o.meta) + '</div>' +
+      '</div>' +
+    '</li>';
+  }
+  function archiveBox(head, sub, rows) {
     return '<div class="reddit-list">' +
-      '<div class="rl-head"><span>SNAP Archive · Real Hyperlink Post</span><span class="rl-head-sub">' + esc(hookDate) + '</span></div>' +
-      '<ol class="rl-items"><li class="rl-item">' +
-        '<span class="rl-rank">1</span>' +
-        '<div class="rl-vote" aria-hidden="true">' +
-          '<span class="rl-arrow is-hot">▲</span>' +
-          '<span class="rl-score">' + pct(c.k / c.n) + '</span>' +
-          '<span class="rl-score-lbl">neg</span>' +
-          '<span class="rl-arrow">▼</span>' +
-        '</div>' +
-        '<div class="rl-main">' +
-          '<div class="rl-route"><span class="rl-route-from">Posted in ' + r(ia) + '</span><span class="rl-route-arrow" aria-hidden="true">→</span><span class="rl-route-to">linking to ' + r(ib) + '</span></div>' +
-          '<div class="rl-title-row"><span class="rl-flair">Hostile</span><span class="rl-title">' + esc(hookTitle) + '</span></div>' +
-          (hookBody ? '<div class="r-clip-selftext"><span class="r-clip-selftext-tag">Aa</span>' + esc(hookBody) + '</div>' : '') +
-          '<div class="rl-tagline">' + c.k + ' of ' + c.n + ' links negative (' + pct(c.k / c.n) + ') · ' + c.h + '/' + c.hl + ' labelled hostile</div>' +
-          '<div class="rl-actions">' +
-            '<button type="button" class="rl-action" data-inspect="' + ia + '">inspect r/enoughlibertarianspam on map</button>' +
-            '<button type="button" class="rl-action" data-inspect="' + ib + '">inspect r/libertarian on map</button>' +
-          '</div>' +
-        '</div>' +
-      '</li></ol></div>';
+      '<div class="rl-head"><span>' + esc(head) + '</span><span class="rl-head-sub">' + esc(sub) + '</span></div>' +
+      '<ol class="rl-items">' + rows.map((o, i) => archiveRow(o, i + 1)).join('') + '</ol></div>';
+  }
+  function renderStoryHook() {
+    const q1 = D.quotes.find((q) => NAME[q.a] === 'the_donald' && NAME[q.b] === 'hillaryclinton');
+    const q2 = D.quotes.find((q) => NAME[q.a] === 'hillaryclinton' && NAME[q.b] === 'the_donald');
+    if (!q1 || !q2) return '';
+    return archiveBox('From the SNAP Archive · One Real Exchange', '2016', [
+      { a: 'the_donald', b: 'hillaryclinton', metric: 'Jan', lbl: '2016', flair: 'Attack', title: q1.title, meta: day(q1.date) + ' · one of 53 links from r/the_donald to r/hillaryclinton' },
+      { a: 'hillaryclinton', b: 'the_donald', metric: '+146d', lbl: 'later', flair: 'Reply', tone: 'flag', title: q2.title, meta: day(q2.date) + ' · 146 days later, r/hillaryclinton answers back' },
+    ]);
+  }
+  function renderEditorialExamples() {
+    const cLib = confOf('enoughlibertarianspam', 'libertarian');
+    const cWn = confOf('enoughlibertarianspam', 'worldnews');
+    const cGcj = confOf('gamingcirclejerk', 'games');
+    const qSas = D.quotes.find((q) => NAME[q.a] === 'shiteuropeanssay' && NAME[q.b] === 'shitamericanssay');
+    const qTil = D.quotes.find((q) => NAME[q.a] === 'shiteuropeanssay' && NAME[q.b] === 'todayilearned');
+
+    const conflictEx = '<p class="prose">Why separate hostile links from SNAP\'s raw negative tone? A negative score often just reflects a gross or heavy topic — not an attack on the other community:</p>' +
+      archiveBox('SNAP Archive · Hostile vs. Negative Tone', 'Why Haiku labels matter', [
+        { a: 'enoughlibertarianspam', b: 'libertarian', metric: '96%', lbl: 'hostile', flair: 'Hostile', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: cLib.k + ' of ' + cLib.n + ' links hostile · 54/56 negative links attack the target' },
+        { a: 'askreddit', b: 'wtf', metric: '0%', lbl: 'hostile', flair: 'Non-hostile', tone: 'calm', title: 'Hair dressers of Reddit, who was your most disgusting client?', meta: '9 of 25 links had negative tone, 0/9 hostile · classified as calm' },
+      ]);
+
+    const topicsEx = archiveBox('SNAP Archive · Identity Conflict vs. Gaming Parody', 'What the words sound like', [
+      { a: 'enoughlibertarianspam', b: 'worldnews', metric: pct(cWn.k / cWn.n), lbl: 'hostile', flair: 'Politics', title: titleOf('enoughlibertarianspam', 'worldnews', 0), meta: cWn.k + ' of ' + cWn.n + ' links hostile · ideological critique' },
+      { a: 'gamingcirclejerk', b: 'games', metric: pct(cGcj.k / cGcj.n), lbl: 'hostile', flair: 'Games & parody', tone: 'flag', title: cGcj.body_post ? cGcj.body_post.title : titleOf('gamingcirclejerk', 'games', 0), body: cGcj.body_post ? cGcj.body_post.body : '', meta: 'parody mocking gaming culture rather than political identity' },
+    ]);
+
+    const triangleEx = (qSas && qTil) ? '<p class="prose">In practice, most conflict triangles look like this: two rival communities both mocking threads on the same giant front-page hub, which never fights back.</p>' +
+      archiveBox('SNAP Archive · A Shared-Target Triangle', 'r/shiteuropeanssay · r/shitamericanssay · r/todayilearned', [
+        { a: 'shiteuropeanssay', b: 'shitamericanssay', metric: 'Leg 1', lbl: 'rival', flair: 'Rival → Rival', title: qSas.title, meta: day(qSas.date) + ' · one smaller community attacks the other' },
+        { a: 'shiteuropeanssay', b: 'todayilearned', metric: 'Leg 2', lbl: 'hub', flair: 'Shared hub', tone: 'flag', title: qTil.title, meta: day(qTil.date) + ' · both rivals also attack r/todayilearned' },
+      ]) : '';
+
+    return { conflictEx, topicsEx, triangleEx };
   }
 
   // ---------- start ----------
@@ -1563,13 +1707,16 @@
     const byId = Object.fromEntries(STEPS.map((s) => [s.id, s]));
     exploreStep = byId.explore;
 
-    // Populate opening hook + interleaved blog prose blocks (no bolted-on post-exhibit boxes)
+    // Populate opening hook + interleaved blog prose blocks with curated non-intrusive examples
     const stripKicker = (html) => html.replace(/<span class="kicker">[^<]*<\/span>/g, '');
-    const hookEl = $('#hook-example');
-    if (hookEl) hookEl.innerHTML = renderHookExample();
-    $('#prose-topics').innerHTML = stripKicker(byId.words.html);
+    const hookEl = $('#story-hook');
+    if (hookEl) hookEl.innerHTML = renderStoryHook();
+    const exs = renderEditorialExamples();
+    const pcEl = $('#prose-conflict');
+    if (pcEl) pcEl.innerHTML = exs.conflictEx;
+    $('#prose-topics').innerHTML = stripKicker(byId.words.html) + exs.topicsEx;
     $('#prose-rq3-pre').innerHTML = stripKicker(byId.social.html);
-    $('#prose-rq3-post').innerHTML = stripKicker(byId.other.html) + stripKicker(byId.negative.html) + stripKicker(byId.summary.html);
+    $('#prose-rq3-post').innerHTML = exs.triangleEx + stripKicker(byId.other.html) + stripKicker(byId.negative.html) + stripKicker(byId.summary.html);
 
     // Initialize each focused exhibit with naturally scrolling left step cards + sticky right canvas
     document.querySelectorAll('.exhibit[data-exhibit]').forEach((el) => {
@@ -1623,12 +1770,6 @@
     document.body.addEventListener('click', (e) => {
       const noteLink = e.target.closest('[data-note]');
       if (noteLink) { e.preventDefault(); openNote(noteLink.dataset.note); return; }
-      if (e.target.closest('[data-read-post]')) {
-        pinnedNode = -1; pinnedIdx = 0;
-        stagePostOpen = !stagePostOpen;
-        updateStagePost(cur);
-        return;
-      }
       const navBtn = e.target.closest('[data-sp-nav]');
       if (navBtn && pinnedNode >= 0) { pinnedIdx += +navBtn.dataset.spNav; updateStagePost(cur); return; }
       if (e.target.closest('[data-sp-close]')) { closeStagePost(); return; }
@@ -1645,7 +1786,7 @@
   }
   addEventListener('resize', resize);
   requestAnimationFrame(frame);
-  fetch('network.json?v=18').then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); }).then(init).catch((err) => {
+  fetch('network.json?v=30').then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); }).then(init).catch((err) => {
     $('#loading').textContent = 'Could not load network.json (' + err.message + '). Serve this folder over HTTP, for example with python -m http.server.';
   });
 })();

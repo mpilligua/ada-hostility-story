@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Libre+Franklin:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 
@@ -53,15 +53,15 @@
     <span>SNAP Reddit Network (2014–2017)</span>
     <span><b class="hot-ink" data-s="conflicts" data-f="int"></b> conflicts · <b class="calm-ink" data-s="calm" data-f="int"></b> calm pairs</span>
   </div>
+  <div id="story-hook"></div>
 </section>
 
 <main id="story">
   <!-- ==================== CHAPTER 1: DEFINING CONFLICT ==================== -->
   <section class="col chapter-prose" id="conflict" data-nav="conflict">
     <h2>When do we call it a conflict?</h2>
-    <p class="prose">Every community in our dataset is one of the <span data-s="analysis_set" data-f="int"></span> most active English-speaking subreddits. Communities link to each other hundreds of thousands of times — most are ordinary crossposts, while some look like this real post from the SNAP archive:</p>
-    <div id="hook-example"></div>
-    <p class="prose">A single sarcastic link is not a feud. Before asking why communities fight, we need a principled way to separate a sustained conflict from a handful of negative posts that happen by chance. Let us zoom into one pair on the map and build our Beta-binomial rule<a class="fn-ref" href="#note-1" data-note="note-1">[1]</a> step by step.</p>
+    <p class="prose">Reddit is organized into thousands of topic-based communities called <em>subreddits</em>. Our data comes from the <strong>Stanford SNAP Reddit Hyperlink Network</strong> (January 2014 to April 2017): <span data-s="links" data-f="int"></span> posts in which one subreddit links directly to another. Most communities barely link to anyone (the median sends just 2 links), so we focus on the <span data-s="analysis_set" data-f="int"></span> active, English-speaking communities that send at least 50 links, have a user embedding, and are not meta-drama or bot aggregators like <code>r/subredditdrama</code><a class="fn-ref" href="#note-data" data-note="note-data">[data]</a> — leaving <strong>298,117</strong> links between them.</p>
+    <p class="prose">On the map below, positions come from SNAP user embeddings (learned from which users post in which communities, independent of hyperlinks), so subreddits with overlapping audiences sit close together. Before asking why communities fight, we need a principled way to separate a sustained conflict from a handful of hostile posts that happen by chance. Let us zoom into one pair on the map and build our Beta-binomial rule<a class="fn-ref" href="#note-1" data-note="note-1">[1]</a> step by step.</p>
   </section>
 
   <section class="exhibit" data-exhibit="conflict" data-nav="conflict">
@@ -76,6 +76,8 @@
       <div class="exhibit-sticky"><div class="canvas-slot"></div></div>
     </div>
   </section>
+
+  <section class="col chapter-prose after-exhibit" id="prose-conflict" data-nav="conflict"></section>
 
   <!-- ==================== CHAPTER 2: TOPICS & LANGUAGE ==================== -->
   <section class="col chapter-prose" id="topics" data-nav="topics">
@@ -190,9 +192,9 @@
       <dt>Data</dt>
       <dd>SNAP Reddit Hyperlink Network (Kumar et al., 2018), <span data-s="links" data-f="int"></span> links from January 2014 to April 2017. Our analysis set has the <span data-s="analysis_set" data-f="int"></span> communities that sent at least 50 links, write in English, have an embedding and are not meta or bot communities.</dd>
       <dt>Conflict</dt>
-      <dd>Beta-binomial model with a prior centred on the usual share of negative links (<span data-s="reference" data-f="pct1"></span>) and a weight of <span data-s="prior_weight" data-f="dec1"></span> links estimated by maximum likelihood. A pair is a conflict if its 90% interval is above 1.75 times the usual share, and calm if it is below.</dd>
+      <dd>Beta-binomial model on hostile links (SNAP negative links labelled as attack or criticism) with a prior centred on the usual share of hostile links (<span data-s="reference" data-f="pct1"></span>) and a weight of <span data-s="prior_weight" data-f="dec1"></span> links estimated by maximum likelihood. A pair is a conflict if its 90% interval is above 1.75 times the usual share (<span data-s="threshold" data-f="pct1"></span>), and calm if it is below.</dd>
       <dt>Labels</dt>
-      <dd>Communities (meta or bot, or not) and negative links (hostile or neutral) labelled with Claude Haiku using our own rules. We checked them on a random sample of 120 links and 100 communities, each labelled by hand by two of the five of us.</dd>
+      <dd>Communities (meta or bot, or not) and negative links (hostile or neutral) labelled with Claude Haiku using our own rules. We checked them on a random sample of 120 links (82% Haiku–human agreement vs. 73% human–human) and 100 communities (93% vs. 90%), each labelled by hand by two of the five of us.</dd>
       <dt>Topics and words</dt>
       <dd>TF-IDF on post titles with one document per conflict, and NMF with eight topics. Log-odds ratio with an informative Dirichlet prior (Monroe, Colaresi and Quinn, 2008). The same classification from the links uses Louvain on the matrix of links, with each group given the topic of most of its conflicts and 1,000 shuffles of the topics as the chance level, NMF on the same matrix for the shares, and t-SNE of the links for the second map.</dd>
       <dt>RQ1</dt>
@@ -206,7 +208,7 @@
       <dt>Other analyses</dt>
       <dd>Propensity-score matching with difference-in-differences for the friends, and an event study with five matched control communities.</dd>
     </dl>
-    <p class="limits">The SNAP label describes the tone of a post, and it does not tell us the intention behind it. Our analyses are observational, so the forecast shows that conflicts are predictable but not what causes them. The language model labels are only used to describe the data and to check the conflict rule. Finally, the results about closeness depend on how the embeddings are prepared, so we only report them as hints.</p>
+    <p class="limits">The link labels come from a language model (Claude Haiku), which agrees with our hand labels at least as often as we agree with each other when separating hostile from neutral links, though finer categories were less reliable. Our analyses are observational, so the forecast shows that conflicts are predictable but not what causes them. Finally, the results about closeness depend on how the embeddings are prepared, so we only report them as hints.</p>
   </section>
 </main>
 
@@ -222,9 +224,13 @@
     <button type="button" class="notes-close" id="notes-close" aria-label="Close technical notes">×</button>
   </div>
   <div class="notes-list" id="notes-list">
+    <div class="note-entry" id="note-data">
+      <div class="note-entry-head"><span>[data]</span>SNAP dataset &amp; filtering funnel</div>
+      <p>Starting from <code>55,863</code> source communities (<code>858,488</code> links, median <code>2</code> links sent), we filter to <code>2,518</code> with ≥ 50 outgoing links → <code>2,349</code> English-speaking (LIWC function-word share ≥ 0.15) → <code>2,327</code> with SNAP user embeddings → <code>2,142</code> excluding meta/bot aggregators → <code>2,135</code> with labelled negative links (<code>298,117</code> links, <code>5.9%</code> hostile).</p>
+    </div>
     <div class="note-entry" id="note-1">
       <div class="note-entry-head"><span>[1]</span>Beta-binomial conflict model</div>
-      <p>Prior mean is centred on the global negative-link share (<code data-s="reference" data-f="pct1"></code>) with maximum-likelihood weight <code data-s="prior_weight" data-f="dec1"></code> links. A directed pair is classified as a <b>conflict</b> when the lower bound of its 90% posterior interval exceeds <code>1.75×</code> the usual share, and <b>calm</b> when its upper bound stays below.</p>
+      <p>Prior mean is centred on the global hostile-link share (<code data-s="reference" data-f="pct1"></code>) with maximum-likelihood weight <code data-s="prior_weight" data-f="dec1"></code> links. A directed pair is classified as a <b>conflict</b> when the lower bound of its 90% posterior interval exceeds <code>1.75×</code> the usual share (<code data-s="threshold" data-f="pct1"></code>), and <b>calm</b> when its upper bound stays below.</p>
     </div>
     <div class="note-entry" id="note-2">
       <div class="note-entry-head"><span>[2]</span>Hostility label validation</div>
@@ -249,6 +255,6 @@
   </div>
 </aside>
 
-<script src="app.js?v=19"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>

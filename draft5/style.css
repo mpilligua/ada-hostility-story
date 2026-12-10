@@ -5,32 +5,32 @@
 
 :root {
   --bg: #ffffff;
-  --bg-tint: #f7f9fc;
+  --bg-tint: #f4f7fb;
   --sky: #cee3f8;
   --sky-soft: #eff7ff;
   --sky-border: #5f99cf;
   --sky-rule: #c6dcf2;
 
   --link: #1c4e8c;
-  --ink: #1a1a1b;
-  --ink-2: #33363a;
-  --muted: #6e747a;
-  --rule: #dce2e8;
+  --ink: #14171a;
+  --ink-2: #2f353b;
+  --muted: #5c6570;
+  --rule: #d5dde6;
 
-  --hot: #ff4500;
-  --hot-ink: #c63500;
-  --hot-2: #d95d2b;
+  --hot: #d92b1e;
+  --hot-ink: #b91c1c;
+  --hot-2: #9d174d;
   --hot-bg: #fff0ea;
   --hot-border: #f3c1b0;
 
-  --calm: #5b7be0;
-  --calm-ink: #2c4ba8;
+  --calm: #2563eb;
+  --calm-ink: #1d4ed8;
   --calm-bg: #eef2fe;
   --calm-border: #bfccef;
 
-  --flag: #b57614;
-  --neutral: #bcc6d1;
-  --neutral-edge: #d6dee7;
+  --flag: #ca8a04;
+  --neutral: #94a3b8;
+  --neutral-edge: #c2cdd9;
 
   --header-h: 44px;
   --subbar-h: 35px;
@@ -354,18 +354,18 @@ code {
 }
 
 .exhibit-body {
-  max-width: 1240px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 22px;
   display: grid;
-  grid-template-columns: minmax(290px, 410px) minmax(0, 1fr);
-  gap: 32px;
+  grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
 }
 
 /* Naturally scrolling left text blocks (NYT / Pudding pattern) */
 .exhibit-steps {
-  padding: 22vh 0 28vh;
+  padding: 20vh 0 26vh;
 }
 
 .step-block {
@@ -373,8 +373,8 @@ code {
   border: 1px solid var(--sky-rule);
   border-left: 3px solid var(--rule);
   border-radius: 3px;
-  padding: 20px 22px;
-  margin-bottom: 38vh;
+  padding: 16px 18px;
+  margin-bottom: 32vh;
   opacity: 0.42;
   transition: opacity 220ms ease, border-left-color 220ms ease, box-shadow 220ms ease;
 }
@@ -394,16 +394,16 @@ code {
 }
 
 .step-block h2 {
-  font: 700 21px/1.22 var(--f-sans);
+  font: 700 18.5px/1.25 var(--f-sans);
   letter-spacing: -0.02em;
   color: var(--ink);
-  margin: 0 0 12px;
+  margin: 0 0 10px;
 }
 
 .step-block p {
-  font: 400 15.5px/1.64 var(--f-serif);
+  font: 400 14.5px/1.6 var(--f-serif);
   color: var(--ink-2);
-  margin: 0 0 12px;
+  margin: 0 0 10px;
 }
 
 .step-block p:last-child {
@@ -478,16 +478,11 @@ code {
   position: relative;
   width: 100%;
   height: 100%;
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
+  background: transparent;
 }
 
 #map {
   display: block;
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
   width: 100%;
   height: 100%;
   touch-action: pan-y;
@@ -688,43 +683,32 @@ code {
   color: var(--ink-2);
 }
 
-/* On-Demand Classic Reddit Post Panel (Docked to Right Side, Zero Overlap) */
+/* On-Demand Dismissible Post Card on Network Maps (Never Resizes Plot) */
 .stage-post {
-  flex: 0 0 285px;
-  width: 285px;
-  background: var(--bg);
-  border-left: 1px solid var(--sky-border);
-  padding: 14px 12px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  overflow-y: auto;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: min(310px, calc(100% - 24px));
   z-index: 8;
-  animation: spSlideIn 180ms ease-out;
+  animation: spFadeIn 150ms ease-out;
 }
 
+.canvas-host.exploring .stage-post,
 .stage-post[hidden] {
   display: none;
 }
 
-@keyframes spSlideIn {
-  from {
-    opacity: 0;
-    transform: translateX(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+@keyframes spFadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .stage-post .r-clip {
   margin: 0;
-  border: 1px solid var(--sky-rule);
+  border: 1px solid var(--sky-border);
   border-top: 2px solid var(--sky-border);
   border-radius: 3px;
-  box-shadow: none;
+  box-shadow: 0 6px 20px rgba(26, 26, 27, 0.12);
 }
 
 .stage-post .r-clip-head {
@@ -788,20 +772,13 @@ code {
   text-decoration: underline;
 }
 
-@media (max-width: 1040px) {
-  .canvas-host {
-    flex-direction: column;
-  }
+@media (max-width: 780px) {
   .stage-post {
-    flex: 0 0 auto;
-    width: 100%;
-    border-left: 0;
-    border-top: 2px solid var(--sky-border);
-    padding: 0;
-  }
-  .stage-post .r-clip {
-    border: 0;
-    border-radius: 0;
+    top: auto;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    width: auto;
   }
 }
 
