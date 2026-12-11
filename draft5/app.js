@@ -783,10 +783,10 @@
     const rule = ruleScene(), pairCam = () => fitCamera([D.replay[0].a, D.replay[0].b], { minSide: 0.12, pad: 1.6 });
     const ruleText = [
       kicker('Defining conflict') + '<h2>When do we call it a conflict?</h2>' +
-        '<p>Every arrow on the map is a pair of communities, and every pair is made of links. Let us open one arrow, from ' + r(D.replay[0].a) + ' to ' + r(D.replay[0].b) + '. Each dot is one of its ' + D.replay[0].n_ab + ' links, in the order they were posted, and the red ones are negative.</p>',
-      '<p>' + D.replay[0].seq_ab.reduce((x, y) => x + y, 0) + ' of these ' + D.replay[0].n_ab + ' links are negative. On Reddit as a whole, only ' + pct(s.reference, 1) + ' of links are negative, so this pair is far above usual.</p><p>We want a rule that says when a pair is <i>clearly</i> above usual. We call a pair a conflict when its share is above 1.75 times the usual share, which is ' + pct(s.threshold, 1) + '.</p>',
-      '<p>However, a few links can be negative by chance. Watch the links arrive one by one: with the first links, the band of likely shares is wide, so we cannot decide yet. As more links arrive, the band gets narrower.</p><p>We call the pair a <span class="hot">conflict</span> once we are 90% sure that its share is above ' + pct(s.threshold, 1) + ', and <span class="calm">calm</span> once we are 90% sure that it is below. The band comes from a beta-binomial model' + fn(1) + '.</p><div class="step-actions"><button type="button" class="step-btn" data-replay="rule-2">↻ Replay link arrival</button></div>',
-      '<p>We can draw the same story on a plane, with the number of links across (log scale) and the share of negative links up (square-root scale). The pair leaves a trail as its links arrive, and the vertical bar is its 90% band.</p><p>The amber curve is the smallest share that makes a pair a conflict. With few links a pair needs a very high share; with many links it only needs to be a little above ' + pct(s.threshold, 1) + '.</p>',
+        '<p>Every arrow on the map is a pair of communities, and every pair is made of links. Let us open one arrow, from ' + r(D.replay[0].a) + ' to ' + r(D.replay[0].b) + '. Each dot is one of its ' + D.replay[0].n_ab + ' links, in the order they were posted, and the red ones are hostile (SNAP negative links labelled as attack or criticism).</p>',
+      '<p>' + D.replay[0].seq_ab.reduce((x, y) => x + y, 0) + ' of these ' + D.replay[0].n_ab + ' links are hostile. Across our active Reddit set, only ' + pct(s.reference, 1) + ' of links are hostile, so this pair is far above usual.</p><p>We want a rule that says when a pair is <i>clearly</i> above usual. We call a pair a conflict when its share is above 1.75 times the usual share, which is ' + pct(s.threshold, 1) + '.</p>',
+      '<p>However, a few links can be hostile by chance. Watch the links arrive one by one: with the first links, the band of likely shares is wide, so we cannot decide yet. As more links arrive, the band gets narrower.</p><p>We call the pair a <span class="hot">conflict</span> once we are 90% sure that its share is above ' + pct(s.threshold, 1) + ', and <span class="calm">calm</span> once we are 90% sure that it is below. The band comes from a beta-binomial model' + fn(1) + '.</p><div class="step-actions"><button type="button" class="step-btn" data-replay="rule-2">↻ Replay link arrival</button></div>',
+      '<p>We can draw the same story on a plane, with the number of links across (log scale) and the share of hostile links up (square-root scale). The pair leaves a trail as its links arrive, and the vertical bar is its 90% band.</p><p>The amber curve is the smallest share that makes a pair a conflict. With few links a pair needs a very high share; with many links it only needs to be a little above ' + pct(s.threshold, 1) + '.</p>',
       '<h2>434 conflicts rise above the threshold</h2><p>Now we apply this rule to every pair on the map, turning each arrow into a dot on the plane.</p><p>We find <span class="num hot">' + fmt(s.conflicts) + '</span> conflicts above the amber curve and ' + fmt(s.calm) + ' calm pairs below. The other ' + fmt(s.undetermined) + ' pairs exchange too few links to decide. From now on, we return to this plane and to the map to answer each question.</p>'];
     ruleText.forEach((html, beat) => S({ id: 'rule-' + beat, html, scene: rule, beat,
       stagePost: () => ({ html: clipCard({ a: 'enoughlibertarianspam', b: 'libertarian', head: 'Our running example', flair: 'Hostile', metric: '54/213', metricLbl: 'hostile', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: '54 of 213 links hostile (25%) · crosses 10.3% threshold' }) }),
@@ -989,7 +989,7 @@
       html: '<h2>Simpson’s paradox: the gap shrinks within senders</h2>' +
         '<p>However, most conflicts come from a few senders that are far from almost everybody. To compare like with like, we keep only the ' + nSenders + ' senders that have both conflicts and calm pairs, so that each sender is compared with itself.</p>' +
         '<p>For these senders, the gap shrinks sharply (' + dec(withinMeans[0][0]) + ' compared to ' + dec(withinMeans[1][0]) + '). Take ' + r(elsIdx) + ': it has ' + N[elsIdx].out + ' conflicts and 3 calm pairs (avg similarity 0.62), with its main rival ' + r(libIdx) + ' right alongside (' + dec(cElsLib.social) + '). ' + readPost('rq1a-3') + ' In a regression with one effect per sender' + fn(4) + ', the social gap drops to ' + social4.estimate.toFixed(2) + ' (CI ' + social4.low.toFixed(2) + ' to ' + social4.high.toFixed(2) + '), and the writing-style gap disappears.</p>' +
-        '<p>Rivals look more distant overall mostly because of <i>which</i> communities start conflicts.</p>',
+        '<p>Rivals look more distant overall mostly because of <i>which</i> communities start conflicts. The one possible exception is parody/circlejerk senders (like r/nbacirclejerk → r/torontoraptors), whose conflicts share more users than their calm pairs (0.40 vs. 0.19), though the interaction is borderline (p = 0.049) and excluding parody senders widens the overall social gap to −0.20.</p>',
       stagePost: () => ({
         html: clipCard({ a: 'enoughlibertarianspam', b: 'libertarian', head: 'Within-sender example', closeable: true, flair: 'Close rival', tone: 'flag', metric: dec(cElsLib.social), metricLbl: 'sim', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: cElsLib.k + ' of ' + cElsLib.n + ' links hostile · 3 calm pairs (0.62 avg)' }),
       }),
@@ -1073,7 +1073,7 @@
     S({ id: 'rq1b-1',
       html: '<h2>Aggressive senders cluster together</h2>' +
         '<p>The aggressive communities also sit close to each other on the map, so they share users. Compare them (red dots) against a random group of communities matched on activity (dark rings).</p>' +
-        '<p>Aggressive communities that never link to each other have a social similarity of <span class="num hot">' + dec(g.aggressive.social.observed) + '</span>, while random groups average ' + dec(sim.aggressive_social_random) + '. Their writing style is also more alike (' + dec(g.aggressive.style.observed) + '). This is homophily, though our data cannot tell whether they became aggressive because they share users, or share users because they are aggressive.</p>' +
+        '<p>Aggressive communities that never link to each other have a social similarity of <span class="num hot">' + dec(g.aggressive.social.observed) + '</span> (vs. ' + dec(sim.aggressive_social_random) + ' for random groups) and an even clearer writing-style similarity (' + dec(g.aggressive.style.observed) + ' vs. 0.01). The resemblance is driven by regular aggressive communities and cross-type pairs, though k-means confirms they do not form an isolated cluster (at most 22% of any cluster).</p>' +
         '<div class="step-actions"><button type="button" class="step-btn" data-redraw-random="1">↻ Draw another random group</button></div>',
       camera: mapAll, base: { dots: 0.4, regions: 0.35 }, pairs: () => false,
       enter() { drawRandom(); },
@@ -1117,7 +1117,7 @@
     S({ id: 'speed',
       html: '<h2>Replies take months, not days</h2>' +
         '<p>Each dot is a conflict where the target answered with a negative link after the first attack (58 pairs; in 22 other pairs the target had already linked negatively earlier), placed in 30-day bins.</p>' +
-        '<p>Only ' + pct(ans.within_month) + ' of replies arrive in the first 30 days (teal), and half take more than <span class="num">' + Math.round(ans.lag_median) + '</span> days. For ' + r(elsIdx) + ' → ' + r(libIdx) + ' (circled), the target sent just one negative reply — ' + Math.round(cElsLib.lag) + ' days later. ' + readPost('speed') + ' Conflicts also do not escalate (' + pct(ans.first_half) + ' negative in the first half vs. ' + pct(ans.second_half) + ' in the second).</p>',
+        '<p>Only ' + pct(ans.within_month) + ' of replies arrive in the first 30 days (teal), and half take more than <span class="num">' + Math.round(ans.lag_median) + '</span> days. For ' + r(elsIdx) + ' → ' + r(libIdx) + ' (circled), the target sent just one negative reply — ' + Math.round(cElsLib.lag) + ' days later. ' + readPost('speed') + ' Conflicts also do not escalate: hostility actually dips slightly from ' + pct(ans.first_half, 1) + ' in the first half to ' + pct(ans.second_half, 1) + ' in the second (p = ' + ans.halves_p.toFixed(3) + ', partly regression to the mean).</p>',
       stagePost: () => ({
         html: clipCard({ a: 'enoughlibertarianspam', b: 'libertarian', head: 'Slow, one-sided reply', closeable: true, flair: '394d lag', tone: 'flag', isVote: false, metric: Math.round(cElsLib.lag) + 'd', metricLbl: 'lag', title: titleOf('enoughlibertarianspam', 'libertarian', 0), meta: 'target replied ' + cElsLib.back_k + ' negative link out of ' + cElsLib.back_n + ' total' }),
       }),
@@ -1168,9 +1168,9 @@
       overlay(a) { drawLegend([{ kind: 'line', color: C.hot, label: 'enemies (conflict)' }, { kind: 'line', color: C.calm, label: 'friends (calm pair)' }], a); } });
 
     S({ id: 'balance',
-      html: '<h2>Weak balance: friends of friends rarely fight</h2>' +
-        '<p>Each conflict-containing triangle on the map now flies to its type, compared against random networks that preserve how much each community attacks and is attacked (dark vertical lines). The ' + fmt(B.observed[0]) + ' all-friend triangles (' + fmt(B.strict[0]) + ' expected) are summarized at the top so the three conflict types are clearly visible.</p>' +
-        '<p>A friend of a friend is rarely an enemy: we see <span class="num">' + B.observed[1] + '</span> such triangles versus ' + Math.round(B.strict[1]) + ' expected (0.23×). By contrast, "enemy of my enemy is a friend" (' + B.observed[2] + ' vs. ' + Math.round(B.strict[2]) + ') and three-enemy triangles (' + B.observed[3] + ' vs. ' + Math.round(B.strict[3]) + ') stay within the variance of the sender–target null, so only weak balance holds.</p>',
+      html: '<h2>Full structural balance holds on Reddit</h2>' +
+        '<p>Each conflict-containing triangle on the map now flies to its type, compared against our strictest random network (AUC 0.999) that preserves how much each community attacks and is attacked (dark vertical lines). The ' + fmt(B.observed[0]) + ' all-friend triangles (' + fmt(B.strict[0]) + ' expected, z = +2.4) are summarized at the top so the three conflict types are clearly visible.</p>' +
+        '<p>Both halves of Heider’s balance theory hold. Unstable "friend of a friend is an enemy" triangles are far rarer than expected: <span class="num">' + B.observed[1] + '</span> vs. ' + Math.round(B.strict[1]) + ' expected (z = −3.9). Meanwhile, "enemy of my enemy is a friend" triangles are significantly more common than expected (' + B.observed[2] + ' vs. ' + Math.round(B.strict[2]) + ', z = +2.9), while three-enemy triangles (' + B.observed[3] + ' vs. ' + Math.round(B.strict[3]) + ', z = +0.5) are explained by a few aggressive senders.</p>',
       duration: 2400, camera: mapAll, base: { dots: 0.15 }, pairs: () => null,
       overlay: units({
         padL: 16, padB: 16,
@@ -1215,7 +1215,7 @@
     S({ id: 'enemies',
       html: '<h2>Do communities attack the same targets?</h2>' +
         '<p>Next, we keep only the conflicts and look for triangles where every pair is in conflict. There are <span class="num hot">' + s.conflict_triangles + '</span> of them (filled in red), compared to ' + Math.round(s.configuration_mean) + ' in random networks where every community keeps its number of conflicts.</p>' +
-        '<p>However, these triangles are not three-way wars. Usually two rivals attack the same giant hub — just like ' + r(elsIdx) + ' and ' + r(IDX.the_donald) + ' both attacking ' + r(IDX.worldnews) + '. ' + readPost('enemies') + ' Only ' + threeWay.length + ' triangles have all three communities attacking (amber), all involving r/gamerghazi and r/kotakuinaction.</p>',
+        '<p>However, these triangles are not three-way wars. Usually two rivals attack the same giant hub — just like ' + r(elsIdx) + ' and ' + r(IDX.the_donald) + ' both attacking ' + r(IDX.worldnews) + '. ' + readPost('enemies') + ' Only ' + threeWay.length + ' triangles have all three communities attacking (amber): close rivals around ' + r(IDX.conspiracy) + ' and around ' + r(IDX.the_donald) + '.</p>',
       stagePost: () => ({
         html: clipCard({ a: 'enoughlibertarianspam', b: 'worldnews', head: 'Shared-target triangle', closeable: true, flair: 'Triangle leg', metric: pct(cElsWn.k / cElsWn.n), metricLbl: 'hostile', title: titleOf('enoughlibertarianspam', 'worldnews', 0), meta: 'closes triangle [r/enoughlibertarianspam, r/the_donald, r/worldnews]' }),
       }),
@@ -1225,7 +1225,7 @@
         fillTriangles(D.triangles.filter((t) => t[3] < 3).map((t) => t.slice(0, 3)), C.hot, 0.09 * a, 0.42 * a, 0.85);
         fillTriangles(threeWay.map((t) => t.slice(0, 3)), C.flag, 0.55 * a, 0.95 * a, 2.0, '#a16207');
         fillTriangles([[elsIdx, IDX.the_donald, IDX.worldnews]], C.hot, 0.22 * a, 0.95 * a, 2.0, C.ink);
-        ['enoughlibertarianspam', 'the_donald', 'worldnews', 'gamerghazi', 'kotakuinaction'].forEach((n) => IDX[n] !== undefined && label(IDX[n], null, n === 'enoughlibertarianspam' || n === 'the_donald' || n === 'worldnews'));
+        ['enoughlibertarianspam', 'the_donald', 'worldnews', 'conspiracy', 'conspiratard'].forEach((n) => IDX[n] !== undefined && label(IDX[n], null, n === 'enoughlibertarianspam' || n === 'the_donald' || n === 'worldnews'));
         drawLegend([{ color: C.hot, label: '2-attacker triangle' }, { color: C.flag, label: '3-way war' }], a);
       } });
 
@@ -1310,10 +1310,10 @@
 
     S({ id: 'summary',
       html: kicker('Summary') + '<h2>What we learned</h2>' +
-        '<ul class="summary"><li>Conflicts are about identity. Most of them are about politics and gender, while negativity between calm communities is about games and sport.</li>' +
-        '<li>Rivals are more distant than calm pairs, mostly because a small group of aggressive communities, which resemble each other, start most conflicts (RQ1).</li>' +
-        '<li>Targets answer a little more negatively than usual and slowly, and ' + pct(P.conflict_conflict / (P.conflict_conflict + P.conflict_calm)) + ' of conflicts are still there two years later (RQ2).</li>' +
-        '<li>A friend of a friend is rarely an enemy, communities attack the same large targets, and new conflicts can be predicted with an AUC of ' + F.auc.Everything.toFixed(2) + ' (RQ3).</li></ul>',
+        '<ul class="summary"><li>Conflicts are about identity. Most of them are about politics and gender, while negativity between calm communities is about everyday posts and hobbies.</li>' +
+        '<li>Rivals are less similar than calm pairs (except borderline parody/circlejerk conflicts), and aggressive communities resemble each other mostly in style without forming an isolated cluster (RQ1).</li>' +
+        '<li>Most targets never answer; those that do answer more hostilely than usual (1.6× odds) and slowly (median 133 days), while conflicts do not escalate and ' + pct(P.conflict_conflict / (P.conflict_conflict + P.conflict_calm)) + ' persist two years later (RQ2).</li>' +
+        '<li>Reddit follows full structural balance (both halves of Heider’s theory hold), communities share large targets, and new conflicts can be predicted two years ahead with an AUC of ' + F.auc.Everything.toFixed(2) + ' (0.97 with gradient boosting) (RQ3).</li></ul>',
       camera: mapAll, base: { regions: 0.6 }, pairs: confCalm });
 
     S({ id: 'explore', cls: 'explore', explore: true,
@@ -1919,7 +1919,7 @@
   }
   addEventListener('resize', resize);
   requestAnimationFrame(frame);
-  fetch('network.json?v=30').then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); }).then(init).catch((err) => {
+  fetch('network.json?v=31').then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); }).then(init).catch((err) => {
     $('#loading').textContent = 'Could not load network.json (' + err.message + '). Serve this folder over HTTP, for example with python -m http.server.';
   });
 })();

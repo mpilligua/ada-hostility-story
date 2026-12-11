@@ -296,15 +296,15 @@
         </div>
       </dd>
       <dt>Topics and words</dt>
-      <dd>TF-IDF on post titles with one document per conflict, and NMF with six interpretable topics (the remaining conflicts have no clear topic). Log-odds ratio with an informative Dirichlet prior (Monroe, Colaresi and Quinn, 2008). The same classification from the links uses Louvain on the matrix of links, with each group given the topic of most of its conflicts and 1,000 shuffles of the topics as the chance level, NMF on the same matrix for the shares, and t-SNE of the links for the second map.</dd>
+      <dd>TF-IDF on post titles with one document per conflict, and 8-topic NMF (six clear themes plus two single-sender repetitive themes). Log-odds ratio with an informative Dirichlet prior (Monroe, Colaresi and Quinn, 2008). The same classification from the links uses Louvain on the matrix of links, with each group given the topic of most of its conflicts and 1,000 shuffles of the topics as the chance level, NMF on the same matrix for the shares, and t-SNE of the links for the second map.</dd>
       <dt>RQ1</dt>
       <dd>Social similarity from the user embeddings and style similarity from writing features. OLS with errors clustered by sender and fixed effects. For the aggressive communities, permutation tests against random groups matched on activity. PageRank on the directed network of links and betweenness on the undirected one (500 sources).</dd>
       <dt>RQ2</dt>
       <dd>Expected negative answers from the usual share of each target. Binomial GLM with errors clustered by target. Wilcoxon signed-rank test for escalation, and the conflict rule applied separately before and after 2016 for persistence.</dd>
       <dt>RQ3</dt>
-      <dd>Undirected signed network of the decided pairs, compared with shuffled labels and with random networks drawn from a logistic regression with one effect per sender and per target (1,000 draws). Configuration model for the triangles of conflicts (500 draws), and degree-preserving swaps that only move conflicts between linked pairs (200 draws). Forecast with a logistic regression and 5-fold cross-validation grouped by sender.</dd>
-      <dt>Multiple testing</dt>
-      <dd>We corrected the p-values of our 15 main tests with Bonferroni and Holm. 9 of them survive Holm, including all the main results of RQ1, RQ2 and RQ3. The lack of escalation and the small increase of links from A's friends do not survive, so we only read them as hints.</dd>
+      <dd>Undirected signed network of the decided pairs, compared with shuffled labels and with random networks drawn from an L2-regularised logistic regression with one effect per sender and per target (loose C = 0.3, medium C = 1, strict C = 10; 1,000 draws each). Configuration model for the triangles of conflicts (500 draws). Forecast with logistic regression (AUC 0.965) and gradient boosting (AUC 0.970) using 5-fold cross-validation grouped by sender.</dd>
+      <dt>Robustness checks</dt>
+      <dd>We verified RQ1 with a second version of the community types built from historical 2014–2017 Wayback snapshots without any negativity scores (431 conflicts, 396 overlapping; RQ1a social −0.213, RQ1b social 0.158 vs. −0.011), and verified RQ2/RQ3 under looser (1.5×, 80% interval: 890 conflicts, odds ratio 1.75) and stricter ("singles out": 106 conflicts, odds ratio 1.41) conflict definitions.</dd>
       <dt>Other analyses</dt>
       <dd>Propensity-score matching with difference-in-differences for the friends, and an event study with five matched control communities.</dd>
     </dl>
@@ -338,7 +338,7 @@
     </div>
     <div class="note-entry" id="note-3">
       <div class="note-entry-head"><span>[3]</span>Topics, Louvain &amp; log-odds words</div>
-      <p>Text topics use TF-IDF + 6-topic NMF on conflict post titles. Link-only groups use Louvain on the hyperlink matrix (compared against <code>1,000</code> random topic shuffles) and t-SNE for layout. Distinctive words use log-odds ratio with an informative Dirichlet prior (Monroe et al., 2008).</p>
+      <p>Text topics use TF-IDF + 8-topic NMF on conflict post titles (6 clear themes + 2 single-sender themes). Link-only groups use Louvain on the hyperlink matrix (compared against <code>1,000</code> random topic shuffles) and t-SNE for layout. Distinctive words use log-odds ratio with an informative Dirichlet prior (Monroe et al., 2008).</p>
     </div>
     <div class="note-entry" id="note-4">
       <div class="note-entry-head"><span>[4]</span>Sender fixed-effects &amp; centrality (RQ1)</div>
@@ -349,12 +349,12 @@
       <p>Expected negative answers come from each target's own baseline negativity. Odds ratios are estimated with a Binomial GLM clustered by target; escalation uses a Wilcoxon signed-rank test, and persistence applies the conflict rule separately before and after 2016.</p>
     </div>
     <div class="note-entry" id="note-6">
-      <div class="note-entry-head"><span>[6]</span>Network null models &amp; Holm correction (RQ3)</div>
-      <p>Signed triangles are tested against <code>1,000</code> draws from a sender+target logistic null; conflict triangles use a configuration model (<code>500</code> draws) and degree-preserving link-constrained swaps (<code>200</code> draws). All 15 main tests are Holm-Bonferroni corrected (9 survive).</p>
+      <div class="note-entry-head"><span>[6]</span>Network null models &amp; robustness (RQ3)</div>
+      <p>Signed triangles are tested against <code>1,000</code> draws from loose/medium/strict (C = 0.3, 1, 10) sender+target logistic nulls; conflict triangles use a configuration model (<code>500</code> draws). Core RQ2/RQ3 findings also hold under looser (1.5×/80%) and stricter ("singles out") conflict definitions.</p>
     </div>
   </div>
 </aside>
 
-<script src="app.js?v=32"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>
