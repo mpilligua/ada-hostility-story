@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Libre+Franklin:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
 
@@ -180,6 +180,14 @@
             <button class="btn" id="zfit" type="button">Reset</button>
           </div>
         </div>
+        <div class="explore-chips" aria-label="Suggested communities">
+          <span class="exp-chips-lbl">Jump to:</span>
+          <button type="button" class="exp-chip" data-jump-sub="enoughlibertarianspam">r/enoughlibertarianspam</button>
+          <button type="button" class="exp-chip" data-jump-sub="the_donald">r/the_donald</button>
+          <button type="button" class="exp-chip" data-jump-sub="kotakuinaction">r/kotakuinaction</button>
+          <button type="button" class="exp-chip" data-jump-sub="shitamericanssay">r/shitamericanssay</button>
+          <button type="button" class="exp-chip" data-jump-sub="askreddit">r/askreddit</button>
+        </div>
         <div class="explore-stage canvas-slot" id="explore-stage"></div>
       </div>
     </div>
@@ -288,7 +296,7 @@
         </div>
       </dd>
       <dt>Topics and words</dt>
-      <dd>TF-IDF on post titles with one document per conflict, and NMF with eight topics. Log-odds ratio with an informative Dirichlet prior (Monroe, Colaresi and Quinn, 2008). The same classification from the links uses Louvain on the matrix of links, with each group given the topic of most of its conflicts and 1,000 shuffles of the topics as the chance level, NMF on the same matrix for the shares, and t-SNE of the links for the second map.</dd>
+      <dd>TF-IDF on post titles with one document per conflict, and NMF with six interpretable topics (the remaining conflicts have no clear topic). Log-odds ratio with an informative Dirichlet prior (Monroe, Colaresi and Quinn, 2008). The same classification from the links uses Louvain on the matrix of links, with each group given the topic of most of its conflicts and 1,000 shuffles of the topics as the chance level, NMF on the same matrix for the shares, and t-SNE of the links for the second map.</dd>
       <dt>RQ1</dt>
       <dd>Social similarity from the user embeddings and style similarity from writing features. OLS with errors clustered by sender and fixed effects. For the aggressive communities, permutation tests against random groups matched on activity. PageRank on the directed network of links and betweenness on the undirected one (500 sources).</dd>
       <dt>RQ2</dt>
@@ -330,7 +338,7 @@
     </div>
     <div class="note-entry" id="note-3">
       <div class="note-entry-head"><span>[3]</span>Topics, Louvain &amp; log-odds words</div>
-      <p>Text topics use TF-IDF + 8-topic NMF on conflict post titles. Link-only groups use Louvain on the hyperlink matrix (compared against <code>1,000</code> random topic shuffles) and t-SNE for layout. Distinctive words use log-odds ratio with an informative Dirichlet prior (Monroe et al., 2008).</p>
+      <p>Text topics use TF-IDF + 6-topic NMF on conflict post titles. Link-only groups use Louvain on the hyperlink matrix (compared against <code>1,000</code> random topic shuffles) and t-SNE for layout. Distinctive words use log-odds ratio with an informative Dirichlet prior (Monroe et al., 2008).</p>
     </div>
     <div class="note-entry" id="note-4">
       <div class="note-entry-head"><span>[4]</span>Sender fixed-effects &amp; centrality (RQ1)</div>
@@ -347,6 +355,6 @@
   </div>
 </aside>
 
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

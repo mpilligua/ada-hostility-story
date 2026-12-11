@@ -29,6 +29,7 @@
   --calm-border: #bfccef;
 
   --flag: #ca8a04;
+  --teal: #0f766e;
   --neutral: #94a3b8;
   --neutral-edge: #c2cdd9;
 
@@ -353,12 +354,46 @@ code {
   flex-shrink: 0;
 }
 
+.ex-bar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.ex-step-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ex-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--sky-border);
+  background: #fff;
+  cursor: pointer;
+  transition: width 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+.ex-dot:hover {
+  background: var(--sky);
+}
+
+.ex-dot.active {
+  width: 18px;
+  background: var(--link);
+  border-color: var(--link);
+}
+
 .exhibit-body {
   max-width: 1320px;
   margin: 0 auto;
   padding: 0 22px;
   display: grid;
-  grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -401,9 +436,30 @@ code {
 }
 
 .step-block p {
-  font: 400 14.5px/1.6 var(--f-serif);
+  font: 400 15px/1.62 var(--f-serif);
   color: var(--ink-2);
   margin: 0 0 10px;
+}
+
+.step-actions {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.step-btn {
+  padding: 5px 10px;
+  font: 600 11.5px/1.2 var(--f-sans);
+  color: var(--link);
+  background: var(--sky-soft);
+  border: 1px solid var(--sky-border);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.step-btn:hover {
+  background: #fff;
 }
 
 .step-block p:last-child {
@@ -440,15 +496,17 @@ code {
   flex-direction: column;
 }
 
-/* Inline r/subreddit mentions (clean mono, zero pill confetti) */
+/* Inline r/subreddit mentions (clean mono, subtle interactive dotted underline) */
 .r {
   font: 500 0.86em/1 var(--f-mono);
   color: var(--link);
   cursor: pointer;
+  border-bottom: 1px dotted rgba(28, 78, 140, 0.45);
 }
 
 .r:hover {
-  text-decoration: underline;
+  border-bottom-style: solid;
+  border-bottom-color: var(--link);
 }
 
 /* Inline Technical Note Superscripts [1]..[6] */
@@ -562,13 +620,22 @@ code {
   align-items: start;
 }
 
-.r-clip-vote {
+.r-clip-vote,
+.r-clip-badge {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1px;
   padding-top: 1px;
   user-select: none;
+}
+
+.r-clip-badge {
+  background: var(--bg-tint);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 5px 3px;
+  margin-top: 2px;
 }
 
 .r-clip-tri {
@@ -866,13 +933,22 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
-.rl-vote {
+.rl-vote,
+.rl-badge {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1px;
   padding-top: 1px;
   user-select: none;
+}
+
+.rl-badge {
+  background: var(--bg-tint);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 5px 4px;
+  margin-top: 2px;
 }
 
 .rl-arrow {
@@ -1150,9 +1226,147 @@ code {
 
 .words>div {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   gap: 5px 8px;
   align-items: center;
+}
+
+.words b {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cleveland dot plot (AUC 0.50 -> 1.00) */
+.dots-plot {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 7px 10px;
+  align-items: center;
+  margin: 14px 0;
+  font: 500 12.5px/1.3 var(--f-sans);
+  color: var(--ink-2);
+}
+
+.dots-plot .head {
+  grid-column: 1 / -1;
+  font: 600 11.5px/1.3 var(--f-sans);
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.dots-plot b {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  color: var(--ink);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dot-axis {
+  display: flex;
+  justify-content: space-between;
+  font: 500 10px/1 var(--f-mono);
+  color: var(--muted);
+  padding-bottom: 2px;
+}
+
+.dot-track {
+  position: relative;
+  display: block;
+  height: 12px;
+}
+
+.dot-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--rule);
+}
+
+.dot-track::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 1px;
+  bottom: 1px;
+  width: 1px;
+  background: var(--neutral);
+}
+
+.dot-track i {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--link);
+  border: 1.5px solid #fff;
+  transform: translate(-50%, -50%);
+}
+
+.dot-track i.hot {
+  background: var(--hot);
+  width: 11px;
+  height: 11px;
+}
+
+/* NMF link-group stacked bars (replaces map pies in links-3) */
+.nmf-stacks {
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: var(--bg-tint);
+  border: 1px solid var(--sky-rule);
+  border-radius: 3px;
+}
+
+.nmf-stacks .head {
+  display: block;
+  font: 600 11px/1.3 var(--f-sans);
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.nmf-row {
+  display: grid;
+  grid-template-columns: 126px 1fr;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.nmf-row:last-child {
+  margin-bottom: 0;
+}
+
+.nmf-name {
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nmf-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--rule);
+}
+
+.nmf-bar i {
+  display: block;
+  height: 100%;
+}
+
+.nmf-bar i + i {
+  border-left: 1px solid #fff;
 }
 
 .words .head {
@@ -1436,6 +1650,37 @@ code {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.explore-chips {
+  background: #fff;
+  border-bottom: 1px solid var(--sky-rule);
+  padding: 7px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.exp-chips-lbl {
+  font: 600 11px/1 var(--f-sans);
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.exp-chip {
+  padding: 4px 8px;
+  font: 500 11.5px/1 var(--f-mono);
+  color: var(--link);
+  background: var(--bg-tint);
+  border: 1px solid var(--sky-rule);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.exp-chip:hover {
+  background: var(--sky-soft);
+  border-color: var(--sky-border);
 }
 
 .seg {

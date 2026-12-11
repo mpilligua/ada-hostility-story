@@ -52,20 +52,22 @@ All colors live in `:root`. Canvas rendering in `app.js` **must** read these tok
   --muted: #6e747a;             /* Metadata, taglines, captions */
   --rule: #dce2e8;              /* Neutral 1px hairline */
 
-  /* Classic Reddit Semantic Polarity: Orangered vs Periwinkle */
-  --hot: #ff4500;               /* Conflict arrows, hostile upvote arrow */
-  --hot-ink: #c63500;           /* Hostile text, active tab, hostile score (AA contrast) */
+  /* Classic Reddit Semantic Polarity: High-Contrast Crimson vs Blue */
+  --hot: #d92b1e;               /* Conflict arrows, hostile upvote arrow */
+  --hot-ink: #b91c1c;           /* Hostile text, active tab, hostile score (AA contrast) */
+  --hot-2: #9d174d;             /* Incoming conflict / secondary hostile replies */
   --hot-bg: #fff0ea;            /* Hostile flair fill */
   --hot-border: #f3c1b0;        /* Hostile flair border */
 
-  --calm: #5b7be0;              /* Calm canvas edges, calm downvote arrow */
-  --calm-ink: #2c4ba8;          /* Calm text & score (AA contrast) */
+  --calm: #2563eb;              /* Calm canvas edges, calm downvote arrow */
+  --calm-ink: #1d4ed8;          /* Calm text & score (AA contrast) */
   --calm-bg: #eef2fe;           /* Calm flair fill */
   --calm-border: #bfccef;       /* Calm flair border */
 
-  --flag: #b57614;              /* Selected node ring & keyboard focus */
-  --neutral: #bcc6d1;           /* Inactive nodes & null baseline */
-  --neutral-edge: #d6dee7;      /* Faint background network edges */
+  --flag: #ca8a04;              /* Threshold lines, selected node ring & keyboard focus */
+  --teal: #0f766e;              /* Fast replies (<=30d) & newly formed conflicts */
+  --neutral: #94a3b8;           /* Inactive nodes & null baseline */
+  --neutral-edge: #c2cdd9;      /* Faint background network edges */
 
   color-scheme: light;
 }
