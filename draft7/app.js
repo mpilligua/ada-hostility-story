@@ -281,7 +281,7 @@
     ctx.setLineDash([3, 4]); ctx.strokeStyle = C.neutral; ctx.beginPath(); ctx.moveTo(ref, top - 6); ctx.lineTo(ref, bottom); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = C.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('Reddit-wide ' + pct(D.stats.reference, 1), ref + 5, top - 2);
     ctx.font = '500 12.5px ' + FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
-    ctx.fillText((pre ? 'Share of its links that are negative, before 2016' : 'Share of its links that are negative') + ' (log scale) →', right, bottom + 24);
+    ctx.fillText((pre ? 'Share of its links that are hostile, before 2016' : 'Share of its links that are hostile') + ' (log scale) →', right, bottom + 24);
     const yTitle = (pre ? 'Links it receives, before 2016' : 'Links it receives') + ' (log scale)';
     if (narrow) { ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('↑ ' + yTitle, left - 26, top - 20); }
     else { ctx.translate(left - 44, top); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'bottom'; ctx.fillText(yTitle + ' →', 0, 0); }
@@ -559,8 +559,8 @@
       withAlpha(a, () => {
         cline(b.L, b.B, b.R, b.B, C.neutral);
         [0, 180, 360, 540, 720, 900, 1080].forEach((d) => ctext(String(d), b.X(d), b.B + 14, { align: 'center', color: C.muted, size: small }));
-        ctext('days from first attack to first negative reply (30-day bins)', (b.L + b.R) / 2, b.B + 32, { align: 'center', color: C.muted, size: small });
-        ctext(LAG.nPos + ' pairs where attacker struck first (' + LAG.targetFirst + ' others had target negative earlier)', b.L, b.T - 10, { color: C.muted, size: small });
+        ctext('days from first attack to first hostile reply (30-day bins)', (b.L + b.R) / 2, b.B + 32, { align: 'center', color: C.muted, size: small });
+        ctext(LAG.nPos + ' pairs where attacker struck first (' + LAG.targetFirst + ' others had target hostile earlier)', b.L, b.T - 10, { color: C.muted, size: small });
         const xm = b.X(ans.lag_median);
         cline(xm, b.T + 8, xm, b.B, C.ink, 1.5, [4, 3]);
         ctext('median: ' + Math.round(ans.lag_median) + ' days', xm + 6, b.T + 14, { color: C.ink, size: 12.5, weight: 600 });
@@ -1543,7 +1543,7 @@
     if (i < 0) { tip.hidden = true; return; }
     const n = D.nodes[i];
     const canRead = isMapInteractive(cur) && nodePosts(i).length > 0;
-    tip.innerHTML = '<b>r/' + esc(n.id) + '</b><span>' + pct(n.neg, 1) + ' of its ' + fmt(n.sent) + ' links negative · ' + fmt(n.received) + ' received' + (n.out + n.in ? '<br>conflicts: starts ' + n.out + ', receives ' + n.in : '<br>in no conflict') + (canRead ? '<br><i>Click to read a real post</i>' : '') + '</span>';
+    tip.innerHTML = '<b>r/' + esc(n.id) + '</b><span>' + pct(n.neg, 1) + ' of its ' + fmt(n.sent) + ' links hostile · ' + fmt(n.received) + ' received' + (n.out + n.in ? '<br>conflicts: starts ' + n.out + ', receives ' + n.in : '<br>in no conflict') + (canRead ? '<br><i>Click to read a real post</i>' : '') + '</span>';
     tip.hidden = false;
     tip.style.left = clamp(mx + 14, 4, W - tip.offsetWidth - 4) + 'px'; tip.style.top = clamp(my + 14, 4, H - tip.offsetHeight - 4) + 'px';
   });
@@ -1577,8 +1577,8 @@
     const qTitle = q ? (q.body_post ? q.body_post.title : q.titles[0]) : '';
     const qBody = q && q.body_post ? q.body_post.body : '';
     insp.innerHTML = '<header><h3><a href="https://www.reddit.com/r/' + encodeURIComponent(n.id) + '/" target="_blank" rel="noopener">r/' + esc(n.id) + '</a></h3><button class="close" type="button" aria-label="Close">×</button></header>' +
-      '<div class="meta">' + (n.type !== 'regular' ? (n.type === 'opposition' ? 'against ' + esc(n.about || 'another community') : esc(n.type) + (n.about ? ' of ' + esc(n.about) : '')) + ' · ' : '') + pct(n.neg) + ' of its ' + fmt(n.sent) + ' links negative · ' + fmt(n.received) + ' links received</div>' +
-      (rows.length ? '<ul>' + rows.map((x) => '<li><button type="button" data-n="' + x.o + '"><span class="arrow">' + x.arrow + '</span><span class="name">r/' + esc(NAME[x.o]) + '</span><span class="n">' + x.c.k + ' of ' + x.c.n + ' negative</span></button></li>').join('') + '</ul>' : '<div class="meta">In no conflict.</div>') +
+      '<div class="meta">' + (n.type !== 'regular' ? (n.type === 'opposition' ? 'against ' + esc(n.about || 'another community') : esc(n.type) + (n.about ? ' of ' + esc(n.about) : '')) + ' · ' : '') + pct(n.neg) + ' of its ' + fmt(n.sent) + ' links hostile · ' + fmt(n.received) + ' links received</div>' +
+      (rows.length ? '<ul>' + rows.map((x) => '<li><button type="button" data-n="' + x.o + '"><span class="arrow">' + x.arrow + '</span><span class="name">r/' + esc(NAME[x.o]) + '</span><span class="n">' + x.c.k + ' of ' + x.c.n + ' hostile</span></button></li>').join('') + '</ul>' : '<div class="meta">In no conflict.</div>') +
       (q ? '<q>' + esc(qTitle) + '</q>' + (qBody ? '<div class="r-clip-selftext"><span class="r-clip-selftext-tag">Aa</span>' + esc(qBody) + '</div>' : '') + '<div class="meta">Posted in r/' + esc(n.id) + ' → linking to r/' + esc(NAME[q.b]) + '</div>' : '');
     insp.hidden = false;
     insp.querySelector('.close').onclick = () => select(-1);
@@ -1777,6 +1777,7 @@
 
     // Dock canvas into Exhibit 1 initially and boot
     dockCanvas(EXHIBITS[0].slot, false);
+    resize();
     setMode('map', true);
     $('#loading').hidden = true;
     activeExhibit = EXHIBITS[0];
@@ -1848,7 +1849,11 @@
   }
   addEventListener('resize', resize);
   requestAnimationFrame(frame);
+  const firstSlot = $('.canvas-slot');
+  if (firstSlot) dockCanvas(firstSlot, false);
   fetch('network.json?v=62').then((res) => { if (!res.ok) throw new Error(res.status); return res.json(); }).then(init).catch((err) => {
+    canvasHost.hidden = false;
+    $('#loading').hidden = false;
     $('#loading').textContent = 'Could not load network.json (' + err.message + '). Serve this folder over HTTP, for example with python -m http.server.';
   });
 })();
